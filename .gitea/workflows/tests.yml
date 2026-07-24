@@ -15,8 +15,11 @@ jobs:
         uses: shivammathur/setup-php@v2
         with:
           php-version: '8.3'
-          tools: phpunit:11
+          tools: composer:v2
           extensions: intl
+
+      - name: Install PHPUnit
+        run: composer global require --no-interaction --prefer-dist --no-progress phpunit/phpunit:^11.0
 
       - name: Validate PHP syntax
         run: find manatee-bitcoin-payments docker -name '*.php' -print0 | xargs -0 -n1 php -l
@@ -25,7 +28,7 @@ jobs:
         run: composer validate --strict --no-check-publish manatee-bitcoin-payments/composer.json
 
       - name: Run unit tests
-        run: phpunit -c manatee-bitcoin-payments/phpunit.xml.dist
+        run: composer global exec -- phpunit -c manatee-bitcoin-payments/phpunit.xml.dist
 
       - name: Validate Docker Compose
         run: docker compose config --quiet
