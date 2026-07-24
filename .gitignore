@@ -1,0 +1,3 @@
+.env
+.phpunit.cache/
+manatee-bitcoin-payments/vendor/

@@ -1,0 +1,70 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Config:etc/system_file.xsd">
+    <system>
+        <section id="payment">
+            <group id="manatee_bitcoin" translate="label" type="text" sortOrder="750" showInDefault="1" showInWebsite="1" showInStore="1">
+                <label>Manatee Bitcoin Payments</label>
+                <field id="active" translate="label" type="select" sortOrder="10" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Enabled</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                </field>
+                <field id="title" translate="label comment" type="text" sortOrder="20" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Checkout Title</label>
+                    <comment>Payment method title shown to customers.</comment>
+                </field>
+                <field id="description" translate="label comment" type="textarea" sortOrder="30" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Checkout Description</label>
+                    <comment>Short payment description shown below the method.</comment>
+                </field>
+                <field id="environment" translate="label comment" type="select" sortOrder="40" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Environment</label>
+                    <comment>Use a Testnet4 key in Test mode and a mainnet key in Live mode.</comment>
+                    <source_model>Manatee\BitcoinPayments\Model\Config\Source\Environment</source_model>
+                </field>
+                <field id="api_base_url" translate="label comment" type="text" sortOrder="50" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>API Base URL</label>
+                    <comment>HTTPS base URL of the Manatee API, without a trailing path.</comment>
+                </field>
+                <field id="api_key" translate="label comment" type="obscure" sortOrder="60" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>API Key</label>
+                    <comment>Network-scoped bearer key. The value is encrypted in Magento configuration storage.</comment>
+                    <backend_model>Magento\Config\Model\Config\Backend\Encrypted</backend_model>
+                </field>
+                <field id="webhook_secret" translate="label comment" type="obscure" sortOrder="70" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Webhook Secret</label>
+                    <comment>Used to validate timestamped HMAC signatures. The value is encrypted in Magento configuration storage.</comment>
+                    <backend_model>Magento\Config\Model\Config\Backend\Encrypted</backend_model>
+                </field>
+                <field id="webhook_url_override" translate="label comment" type="text" sortOrder="80" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Webhook URL Override</label>
+                    <comment>Optional public URL for local tunnels or reverse proxies. Leave empty to use /manatee/webhook/index/store/{storeId} on the store base URL.</comment>
+                </field>
+                <field id="test_connection" translate="label" type="text" sortOrder="90" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Connection Test</label>
+                    <frontend_model>Manatee\BitcoinPayments\Block\Adminhtml\System\Config\TestConnection</frontend_model>
+                </field>
+                <field id="confirmations_required" translate="label comment" type="text" sortOrder="100" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Confirmations Required</label>
+                    <comment>Integer from 1 through 6.</comment>
+                    <validate>validate-number validate-digits-range digits-range-1-6</validate>
+                </field>
+                <field id="payment_expiry_minutes" translate="label comment" type="text" sortOrder="110" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Payment Expiry in Minutes</label>
+                    <comment>Integer from 5 through 1440.</comment>
+                    <validate>validate-number validate-digits-range digits-range-5-1440</validate>
+                </field>
+                <field id="allow_local_http" translate="label comment" type="select" sortOrder="120" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Allow HTTP for Local Development</label>
+                    <comment>Enable only for local Docker testing. Production API and webhook URLs must use HTTPS.</comment>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                </field>
+                <field id="debug" translate="label comment" type="select" sortOrder="130" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Debug Logging</label>
+                    <comment>Logs operational metadata without API keys, webhook secrets, addresses, or raw payloads.</comment>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                </field>
+            </group>
+        </section>
+    </system>
+</config>

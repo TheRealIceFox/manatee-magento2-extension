@@ -1,0 +1,157 @@
+# Manatee Bitcoin Payments for Magento 2
+
+This directory contains a Magento Open Source payment extension for the Manatee Bitcoin Payment API and a reproducible local Docker environment.
+
+## Compatibility
+
+- Magento Open Source 2.4.8
+- PHP 8.3 and PHP 8.4
+- MariaDB 11.4
+- OpenSearch 2 or 3, depending on the selected Magento 2.4.8 patch release
+
+The included development stack defaults to Magento Open Source 2.4.8-p4, PHP 8.4, MariaDB 11.4, and OpenSearch 3.
+
+## Checkout Flow
+
+1. The customer selects Bitcoin during Magento checkout.
+2. The module creates a payment through `POST /v1/btc/payments` while Magento places the order.
+3. A stable key based on the Magento increment ID makes retries idempotent.
+4. Magento stores the Manatee payment ID on the order payment and in `manatee_payment`.
+5. The customer is redirected to a local instruction page containing the exact satoshi amount, address, expiry, and a locally rendered QR code.
+6. The page polls Magento for locally persisted status. Signed webhooks remain the authoritative state update path.
+7. `payment.confirmed` creates and pays the Magento invoice. Terminal unpaid events cancel the order and restore Magento inventory.
+
+No seed phrase or private key is stored in Magento or sent to Manatee.
+
+## Module Installation
+
+For application-code development, copy or link the module to:
+
+```text
+app/code/Manatee/BitcoinPayments
+```
+
+Install the QR dependency in the Magento project and enable the module:
+
+```sh
+composer require chillerlan/php-qrcode:^5.0
+bin/magento module:enable Manatee_BitcoinPayments --clear-static-content
+bin/magento setup:upgrade
+bin/magento cache:flush
+```
+
+The module's own `composer.json` uses the `magento2-module` package type so it can later be distributed as a Composer package. Composer-based installation automatically resolves the QR dependency.
+
+## Configuration
+
+Open **Stores > Configuration > Sales > Payment Methods > Manatee Bitcoin Payments** and configure:
+
+- Enabled
+- Checkout title and description
+- Test or Live environment
+- API base URL
+- API key
+- Webhook secret
+- Optional webhook URL override
+- Required confirmations
+- Payment expiry
+- Local HTTP allowance for development only
+- Debug logging
+
+Save the configuration before using **Test saved API configuration**. API keys and webhook secrets use Magento's encrypted configuration backend.
+
+Default webhook endpoint for store ID `1`:
+
+```text
+https://your-shop.example/manatee/webhook/index/store/1
+```
+
+The endpoint requires:
+
+- `X-Manatee-Event-Id`
+- `X-Manatee-Event-Type`
+- `X-Manatee-Timestamp`
+- `X-Manatee-Signature: sha256=<hex hmac>`
+
+The signature covers `X-Manatee-Timestamp + "." + raw_body`. Requests outside a five-minute window are rejected. Event IDs are persisted for replay protection and duplicate delivery handling.
+
+## Local Magento Shop
+
+Magento Open Source packages are downloaded from `repo.magento.com`. Create free Marketplace access keys and copy the environment template:
+
+```sh
+cp .env.example .env
+```
+
+Set `MAGENTO_PUBLIC_KEY` and `MAGENTO_PRIVATE_KEY` in `.env`, then start the stack:
+
+```sh
+docker compose up -d
+docker compose logs -f setup
+```
+
+The first installation downloads Magento and can take several minutes. Subsequent starts reuse the Docker volumes and only run module upgrades and cache maintenance.
+
+Storefront:
+
+```text
+http://localhost:8383/
+```
+
+Admin:
+
+```text
+http://localhost:8383/admin
+```
+
+Default local credentials are configured in `.env.example` and should never be reused outside local development. The setup creates a €50 product named `Handmade Ceramic Pour-Over Set` for checkout testing. The product is assigned to the `Bitcoin Test Products` category, which is available from the storefront navigation at:
+
+```text
+http://localhost:8383/manatee-test-products.html
+```
+
+When the Manatee API runs directly on the Docker host on port `8080`, configure:
+
+```text
+API Base URL: http://host.docker.internal:8080
+Allow HTTP for Local Development: Yes
+```
+
+For a host-run API, the generated local webhook URL is reachable at:
+
+```text
+http://localhost:8383/manatee/webhook/index/store/1
+```
+
+The API must explicitly allow local webhook URLs in this development scenario. Never enable local HTTP or private webhook targets in production.
+
+Stop the environment without deleting data:
+
+```sh
+docker compose down
+```
+
+Delete the local shop and start clean:
+
+```sh
+docker compose down --volumes
+```
+
+## Payment State Mapping
+
+- `pending`: Magento order remains `pending_payment`
+- `detected`: Magento order remains `pending_payment` with a history entry
+- `confirmed`: Magento creates and pays an invoice, then moves the order to `processing`
+- `expired`, `failed`, `cancelled`: Magento cancels an unpaid order
+
+A confirmation received after an order is already cancelled, closed, or complete is recorded for manual review and never reopens the order automatically.
+
+## Tests
+
+Install development dependencies through the module Composer package or run PHPUnit from a Magento project, then execute:
+
+```sh
+vendor/bin/phpunit -c app/code/Manatee/BitcoinPayments/phpunit.xml.dist
+```
+
+The unit suite covers webhook authentication, timestamp validation, unknown signed events, and structured plan-capacity errors. Full checkout, invoice, webhook, and cancellation behavior should additionally be exercised in the included Magento Docker shop.

@@ -1,0 +1,69 @@
+<?php
+/** @var \Manatee\BitcoinPayments\Block\Instructions $block */
+$order = $block->getOrder();
+$payment = $block->getPaymentData();
+$qrCode = $block->getQrCode();
+?>
+<?php if ($order !== null && $payment !== null): ?>
+    <section class="manatee-payment" data-mage-init='<?= $block->escapeHtmlAttr($block->getMageInitJson()) ?>'>
+        <header class="manatee-payment__header">
+            <p class="manatee-payment__eyebrow"><?= $block->escapeHtml(__('Bitcoin payment')) ?></p>
+            <h1><?= $block->escapeHtml(__('Complete order %1', $order->getIncrementId())) ?></h1>
+            <p><?= $block->escapeHtml(__('Send the exact Bitcoin amount below before the payment expires. Keep this page open while the transaction is detected.')) ?></p>
+        </header>
+
+        <?php if ((string) $payment['environment'] === 'test'): ?>
+            <div class="message notice">
+                <span><?= $block->escapeHtml(__('Test mode uses Testnet4 coins and does not move real BTC.')) ?></span>
+            </div>
+        <?php endif; ?>
+
+        <div class="manatee-payment__grid">
+            <?php if ($qrCode !== ''): ?>
+                <a class="manatee-payment__qr" href="<?= $block->escapeUrl($block->getBitcoinUri()) ?>">
+                    <img src="<?= $block->escapeHtmlAttr($qrCode) ?>" alt="<?= $block->escapeHtmlAttr(__('Bitcoin payment QR code')) ?>"/>
+                </a>
+            <?php endif; ?>
+
+            <dl class="manatee-payment__details">
+                <div>
+                    <dt><?= $block->escapeHtml(__('Amount')) ?></dt>
+                    <dd>
+                        <strong><?= $block->escapeHtml((string) $payment['amount_sats']) ?> sats</strong>
+                        <button type="button" class="action secondary" data-manatee-copy="<?= $block->escapeHtmlAttr((string) $payment['amount_sats']) ?>">
+                            <?= $block->escapeHtml(__('Copy')) ?>
+                        </button>
+                    </dd>
+                </div>
+                <div>
+                    <dt><?= $block->escapeHtml(__('Bitcoin address')) ?></dt>
+                    <dd>
+                        <code><?= $block->escapeHtml((string) $payment['address']) ?></code>
+                        <button type="button" class="action secondary" data-manatee-copy="<?= $block->escapeHtmlAttr((string) $payment['address']) ?>">
+                            <?= $block->escapeHtml(__('Copy')) ?>
+                        </button>
+                    </dd>
+                </div>
+                <div>
+                    <dt><?= $block->escapeHtml(__('Expires')) ?></dt>
+                    <dd><?= $block->escapeHtml($block->getFormattedExpiry()) ?></dd>
+                </div>
+            </dl>
+        </div>
+
+        <div class="manatee-payment__status" role="status" aria-live="polite">
+            <span class="manatee-payment__pulse" aria-hidden="true"></span>
+            <strong data-role="manatee-payment-status"><?= $block->escapeHtml(__('Waiting for payment')) ?></strong>
+            <span data-role="manatee-payment-detail"><?= $block->escapeHtml(__('The page updates automatically.')) ?></span>
+        </div>
+
+        <div class="message warning" data-role="manatee-order-cancelled-notice" role="alert" hidden>
+            <strong data-role="manatee-order-cancelled-title"></strong>
+            <span data-role="manatee-order-cancelled-detail"></span>
+        </div>
+    </section>
+<?php else: ?>
+    <div class="message error">
+        <span><?= $block->escapeHtml(__('The Bitcoin payment details are unavailable. Please contact the store.')) ?></span>
+    </div>
+<?php endif; ?>

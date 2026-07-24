@@ -1,0 +1,14 @@
+<?php
+/** @var \Manatee\BitcoinPayments\Block\Adminhtml\System\Config\TestConnection $block */
+?>
+<div data-mage-init='<?= /* @noEscape */ json_encode([
+    'Manatee_BitcoinPayments/js/test-connection' => [
+        'url' => $block->getTestUrl(),
+        'formKey' => $block->getFormKey(),
+    ],
+]) ?>'>
+    <button type="button" class="action-default scalable" data-role="manatee-test-connection">
+        <span><?= $block->escapeHtml(__('Test saved API configuration')) ?></span>
+    </button>
+    <div class="note" data-role="manatee-test-result" aria-live="polite"></div>
+</div>

@@ -1,0 +1,47 @@
+{
+  "name": "manatee/magento2-bitcoin-payments",
+  "description": "Non-custodial Bitcoin payments for Magento Open Source through the Manatee API.",
+  "type": "magento2-module",
+  "license": "MIT",
+  "homepage": "https://manatee-api.io",
+  "authors": [
+    {
+      "name": "Manatee",
+      "homepage": "https://manatee-api.io",
+      "role": "Developer"
+    }
+  ],
+  "require": {
+    "php": "~8.3.0 || ~8.4.0",
+    "chillerlan/php-qrcode": "^5.0",
+    "magento/framework": "^103.0",
+    "magento/module-backend": "^102.0",
+    "magento/module-checkout": "^100.4",
+    "magento/module-config": "^101.2",
+    "magento/module-directory": "^100.4",
+    "magento/module-payment": "^100.4",
+    "magento/module-quote": "^101.2",
+    "magento/module-sales": "^103.0",
+    "magento/module-store": "^101.1",
+    "magento/module-ui": "^101.2"
+  },
+  "require-dev": {
+    "phpunit/phpunit": "^10.5 || ^11.0"
+  },
+  "autoload": {
+    "files": [
+      "registration.php"
+    ],
+    "psr-4": {
+      "Manatee\\BitcoinPayments\\": ""
+    }
+  },
+  "autoload-dev": {
+    "psr-4": {
+      "Manatee\\BitcoinPayments\\Tests\\": "tests/"
+    }
+  },
+  "config": {
+    "sort-packages": true
+  }
+}

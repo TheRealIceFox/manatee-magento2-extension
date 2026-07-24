@@ -1,0 +1,25 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Store:etc/config.xsd">
+    <default>
+        <payment>
+            <manatee_bitcoin>
+                <active>0</active>
+                <model>Manatee\BitcoinPayments\Model\Payment\Bitcoin</model>
+                <order_status>pending_payment</order_status>
+                <payment_action>order</payment_action>
+                <title>Bitcoin</title>
+                <description>Pay securely with on-chain Bitcoin.</description>
+                <group>offline</group>
+                <sort_order>750</sort_order>
+                <allowspecific>0</allowspecific>
+                <environment>test</environment>
+                <api_base_url>https://api.manatee-api.io</api_base_url>
+                <confirmations_required>2</confirmations_required>
+                <payment_expiry_minutes>30</payment_expiry_minutes>
+                <allow_local_http>0</allow_local_http>
+                <debug>0</debug>
+            </manatee_bitcoin>
+        </payment>
+    </default>
+</config>

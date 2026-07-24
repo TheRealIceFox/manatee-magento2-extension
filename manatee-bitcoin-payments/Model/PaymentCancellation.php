@@ -1,0 +1,42 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Manatee\BitcoinPayments\Model;
+
+use Manatee\BitcoinPayments\Model\Payment\Bitcoin;
+use Magento\Payment\Model\InfoInterface;
+use Magento\Sales\Model\Order;
+use Psr\Log\LoggerInterface;
+
+final class PaymentCancellation
+{
+    public function __construct(
+        private readonly ApiClient $apiClient,
+        private readonly PaymentStorage $storage,
+        private readonly LoggerInterface $logger
+    ) {
+    }
+
+    public function cancel(InfoInterface $payment): void
+    {
+        $paymentId = trim((string) $payment->getAdditionalInformation(Bitcoin::INFO_PAYMENT_ID));
+        $order = $payment->getOrder();
+        $status = (string) $payment->getAdditionalInformation(Bitcoin::INFO_STATUS);
+        if ($paymentId === '' || !$order instanceof Order || in_array($status, ['expired', 'failed', 'cancelled'], true)) {
+            return;
+        }
+
+        try {
+            $this->apiClient->cancelPayment($paymentId, (int) $order->getStoreId());
+            $payment->setAdditionalInformation(Bitcoin::INFO_STATUS, 'cancelled');
+            $this->storage->updateStatus($paymentId, 'cancelled', null, null);
+        } catch (\Throwable $exception) {
+            $this->logger->warning('Could not cancel the Manatee payment while cancelling the order.', [
+                'order_increment_id' => (string) $order->getIncrementId(),
+                'payment_id' => $paymentId,
+                'exception_class' => $exception::class,
+            ]);
+        }
+    }
+}

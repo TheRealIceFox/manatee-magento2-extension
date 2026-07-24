@@ -1,0 +1,45 @@
+{
+  "manatee_payment": {
+    "column": {
+      "payment_id": true,
+      "order_id": true,
+      "store_id": true,
+      "status": true,
+      "address": true,
+      "amount_sats": true,
+      "fiat_amount": true,
+      "fiat_currency": true,
+      "environment": true,
+      "txid": true,
+      "confirmations": true,
+      "expires_at": true,
+      "created_at": true,
+      "updated_at": true
+    },
+    "constraint": {
+      "PRIMARY": true,
+      "MANATEE_PAYMENT_ORDER_ID_UNIQUE": true,
+      "MANATEE_PAYMENT_ORDER_ID_SALES_ORDER_ENTITY_ID": true,
+      "MANATEE_PAYMENT_STORE_ID_STORE_STORE_ID": true
+    },
+    "index": {
+      "MANATEE_PAYMENT_STATUS": true
+    }
+  },
+  "manatee_webhook_event": {
+    "column": {
+      "event_id": true,
+      "payment_id": true,
+      "status": true,
+      "created_at": true,
+      "updated_at": true,
+      "processed_at": true
+    },
+    "constraint": {
+      "PRIMARY": true
+    },
+    "index": {
+      "MANATEE_WEBHOOK_EVENT_PAYMENT_ID": true
+    }
+  }
+}

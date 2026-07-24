@@ -1,0 +1,47 @@
+<?xml version="1.0"?>
+<schema xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:Setup/Declaration/Schema/etc/schema.xsd">
+    <table name="manatee_payment" resource="default" engine="innodb" comment="Manatee Payment Mapping">
+        <column xsi:type="varchar" name="payment_id" nullable="false" length="64" comment="Manatee Payment ID"/>
+        <column xsi:type="int" name="order_id" unsigned="true" nullable="false" comment="Order ID"/>
+        <column xsi:type="smallint" name="store_id" unsigned="true" nullable="false" comment="Store ID"/>
+        <column xsi:type="varchar" name="status" nullable="false" length="32" default="pending" comment="Payment Status"/>
+        <column xsi:type="varchar" name="address" nullable="false" length="128" comment="Bitcoin Address"/>
+        <column xsi:type="bigint" name="amount_sats" unsigned="true" nullable="false" comment="Satoshi Amount"/>
+        <column xsi:type="varchar" name="fiat_amount" nullable="true" length="32" comment="Fiat Amount"/>
+        <column xsi:type="varchar" name="fiat_currency" nullable="true" length="3" comment="Fiat Currency"/>
+        <column xsi:type="varchar" name="environment" nullable="false" length="16" default="test" comment="Environment"/>
+        <column xsi:type="varchar" name="txid" nullable="true" length="128" comment="Bitcoin Transaction ID"/>
+        <column xsi:type="int" name="confirmations" unsigned="true" nullable="false" default="0" comment="Confirmations"/>
+        <column xsi:type="timestamp" name="expires_at" nullable="true" on_update="false" comment="Payment Expiry"/>
+        <column xsi:type="timestamp" name="created_at" nullable="false" default="CURRENT_TIMESTAMP" on_update="false" comment="Created At"/>
+        <column xsi:type="timestamp" name="updated_at" nullable="false" default="CURRENT_TIMESTAMP" on_update="true" comment="Updated At"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY">
+            <column name="payment_id"/>
+        </constraint>
+        <constraint xsi:type="unique" referenceId="MANATEE_PAYMENT_ORDER_ID_UNIQUE">
+            <column name="order_id"/>
+        </constraint>
+        <constraint xsi:type="foreign" referenceId="MANATEE_PAYMENT_ORDER_ID_SALES_ORDER_ENTITY_ID"
+                    table="manatee_payment" column="order_id" referenceTable="sales_order" referenceColumn="entity_id" onDelete="CASCADE"/>
+        <constraint xsi:type="foreign" referenceId="MANATEE_PAYMENT_STORE_ID_STORE_STORE_ID"
+                    table="manatee_payment" column="store_id" referenceTable="store" referenceColumn="store_id" onDelete="CASCADE"/>
+        <index referenceId="MANATEE_PAYMENT_STATUS" indexType="btree">
+            <column name="status"/>
+        </index>
+    </table>
+    <table name="manatee_webhook_event" resource="default" engine="innodb" comment="Manatee Webhook Event Dedupe">
+        <column xsi:type="varchar" name="event_id" nullable="false" length="128" comment="Event ID"/>
+        <column xsi:type="varchar" name="payment_id" nullable="false" length="64" comment="Manatee Payment ID"/>
+        <column xsi:type="varchar" name="status" nullable="false" length="16" default="processing" comment="Processing Status"/>
+        <column xsi:type="timestamp" name="created_at" nullable="false" default="CURRENT_TIMESTAMP" on_update="false" comment="Created At"/>
+        <column xsi:type="timestamp" name="updated_at" nullable="false" default="CURRENT_TIMESTAMP" on_update="true" comment="Updated At"/>
+        <column xsi:type="timestamp" name="processed_at" nullable="true" on_update="false" comment="Processed At"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY">
+            <column name="event_id"/>
+        </constraint>
+        <index referenceId="MANATEE_WEBHOOK_EVENT_PAYMENT_ID" indexType="btree">
+            <column name="payment_id"/>
+        </index>
+    </table>
+</schema>
