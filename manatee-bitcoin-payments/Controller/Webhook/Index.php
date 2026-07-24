@@ -6,6 +6,7 @@ namespace Manatee\BitcoinPayments\Controller\Webhook;
 
 use Manatee\BitcoinPayments\Model\Config;
 use Manatee\BitcoinPayments\Model\PaymentStateService;
+use Manatee\BitcoinPayments\Model\PaymentStatusTransition;
 use Manatee\BitcoinPayments\Model\PaymentStorage;
 use Manatee\BitcoinPayments\Model\WebhookException;
 use Manatee\BitcoinPayments\Model\WebhookValidator;
@@ -29,6 +30,7 @@ class Index implements HttpPostActionInterface, CsrfAwareActionInterface
         private readonly PaymentStorage $storage,
         private readonly OrderRepositoryInterface $orderRepository,
         private readonly PaymentStateService $stateService,
+        private readonly PaymentStatusTransition $statusTransition,
         private readonly LoggerInterface $logger
     ) {
     }
@@ -90,10 +92,26 @@ class Index implements HttpPostActionInterface, CsrfAwareActionInterface
                 return $result->setHttpResponseCode(409)->setData(['message' => 'order payment mismatch']);
             }
 
+            $nextStatus = str_replace('payment.', '', (string) $event['type']);
+            if (!$this->statusTransition->canTransition((string) $mapping['status'], $nextStatus)) {
+                $this->storage->markEventProcessed($eventId);
+                if ($this->config->isDebugEnabled($storeId)) {
+                    $this->logger->debug('Stale Manatee webhook ignored.', [
+                        'event_id' => $eventId,
+                        'payment_id' => $paymentId,
+                        'current_status' => (string) $mapping['status'],
+                        'event_status' => $nextStatus,
+                        'store_id' => $storeId,
+                    ]);
+                }
+
+                return $result->setData(['message' => 'stale event ignored']);
+            }
+
             $this->stateService->apply($order, (string) $event['type'], $event['data']);
             $this->storage->updateStatus(
                 $paymentId,
-                str_replace('payment.', '', (string) $event['type']),
+                $nextStatus,
                 isset($event['data']['txid']) ? (string) $event['data']['txid'] : null,
                 isset($event['data']['confirmations']) ? (int) $event['data']['confirmations'] : null
             );

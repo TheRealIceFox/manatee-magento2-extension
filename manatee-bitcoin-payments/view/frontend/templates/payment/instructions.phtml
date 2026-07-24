@@ -57,10 +57,7 @@ $qrCode = $block->getQrCode();
             <span data-role="manatee-payment-detail"><?= $block->escapeHtml(__('The page updates automatically.')) ?></span>
         </div>
 
-        <div class="message warning" data-role="manatee-order-cancelled-notice" role="alert" hidden>
-            <strong data-role="manatee-order-cancelled-title"></strong>
-            <span data-role="manatee-order-cancelled-detail"></span>
-        </div>
+        <div data-role="manatee-order-cancelled-notice"></div>
     </section>
 <?php else: ?>
     <div class="message error">

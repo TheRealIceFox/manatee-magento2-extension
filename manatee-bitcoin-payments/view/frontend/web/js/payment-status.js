@@ -18,15 +18,29 @@ define([
         confirmed: [$t('Order cancelled after payment was confirmed'), $t('Your Bitcoin payment was confirmed, but this order was cancelled. Do not send another payment. The store must review this payment manually. Please contact the store about fulfilment or a possible refund.')]
     };
 
+    var allowedCurrentStatuses = {
+        detected: ['pending', 'detected'],
+        confirmed: ['pending', 'detected', 'confirmed'],
+        expired: ['pending', 'expired'],
+        failed: ['pending', 'detected', 'failed'],
+        cancelled: ['pending', 'cancelled']
+    };
+
     return function (config, element) {
         var root = $(element);
         var statusNode = root.find('[data-role="manatee-payment-status"]');
         var detailNode = root.find('[data-role="manatee-payment-detail"]');
         var cancelledNotice = root.find('[data-role="manatee-order-cancelled-notice"]');
-        var cancelledTitle = root.find('[data-role="manatee-order-cancelled-title"]');
-        var cancelledDetail = root.find('[data-role="manatee-order-cancelled-detail"]');
         var stopped = false;
         var timer;
+        var currentStatus = config.initialStatus || 'pending';
+
+        function clearCancelledAfterPaymentNotice() {
+            cancelledNotice
+                .removeClass('message warning')
+                .removeAttr('role')
+                .empty();
+        }
 
         function showCancelledAfterPaymentNotice(response) {
             var status = response.status || 'pending';
@@ -35,24 +49,36 @@ define([
             var copy = cancelledAfterPaymentLabels[status];
 
             if (!cancelled || !copy) {
-                cancelledNotice.prop('hidden', true);
+                clearCancelledAfterPaymentNotice();
                 return false;
             }
 
-            cancelledTitle.text(copy[0]);
-            cancelledDetail.text(copy[1]);
-            cancelledNotice.prop('hidden', false);
+            cancelledNotice
+                .addClass('message warning')
+                .attr('role', 'alert')
+                .empty()
+                .append($('<strong>').text(copy[0]))
+                .append(' ')
+                .append($('<span>').text(copy[1]));
             return true;
         }
 
         function update(response) {
-            var copy = labels[response.status] || labels.pending;
+            var nextStatus = response.status || 'pending';
+            var allowedStatuses = allowedCurrentStatuses[nextStatus] || [];
+
+            if (nextStatus !== currentStatus && allowedStatuses.indexOf(currentStatus) === -1) {
+                return;
+            }
+
+            currentStatus = nextStatus;
+            var copy = labels[currentStatus] || labels.pending;
             var cancelledAfterPayment = showCancelledAfterPaymentNotice(response);
             statusNode.text(copy[0]);
             detailNode.text(copy[1]);
-            root.attr('data-payment-status', response.status || 'pending');
+            root.attr('data-payment-status', currentStatus);
 
-            if (response.status === 'confirmed' && response.redirect_url && !cancelledAfterPayment) {
+            if (currentStatus === 'confirmed' && response.redirect_url && !cancelledAfterPayment) {
                 stopped = true;
                 window.setTimeout(function () {
                     window.location.replace(response.redirect_url);
@@ -86,8 +112,9 @@ define([
             }
         });
 
-        showCancelledAfterPaymentNotice({
-            status: config.initialStatus || 'pending',
+        update({
+            status: currentStatus,
+            terminal: currentStatus === 'confirmed',
             order_cancelled_after_payment: config.orderCancelledAfterPayment === true
         });
         poll();

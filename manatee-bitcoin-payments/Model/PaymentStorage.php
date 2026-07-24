@@ -12,8 +12,10 @@ final class PaymentStorage
     private const PAYMENT_TABLE = 'manatee_payment';
     private const EVENT_TABLE = 'manatee_webhook_event';
 
-    public function __construct(private readonly ResourceConnection $resource)
-    {
+    public function __construct(
+        private readonly ResourceConnection $resource,
+        private readonly PaymentStatusTransition $statusTransition
+    ) {
     }
 
     public function saveIntent(int $orderId, int $storeId, array $intent, string $environment): void
@@ -61,11 +63,19 @@ final class PaymentStorage
             $data['confirmations'] = max(0, $confirmations);
         }
 
+        $allowedCurrentStatuses = $this->statusTransition->allowedCurrentStatuses($status);
+        if ($allowedCurrentStatuses === []) {
+            return;
+        }
+
         $connection = $this->resource->getConnection();
         $connection->update(
             $this->resource->getTableName(self::PAYMENT_TABLE),
             $data,
-            ['payment_id = ?' => $paymentId]
+            [
+                'payment_id = ?' => $paymentId,
+                'status IN (?)' => $allowedCurrentStatuses,
+            ]
         );
     }
 
