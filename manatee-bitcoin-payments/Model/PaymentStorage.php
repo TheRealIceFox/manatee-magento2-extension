@@ -28,14 +28,18 @@ final class PaymentStorage
                 'order_id' => $orderId,
                 'store_id' => $storeId,
                 'status' => (string) ($intent['status'] ?? 'pending'),
+                'asset' => PaymentAsset::normalize((string) ($intent['asset'] ?? PaymentAsset::BTC)),
+                'network' => isset($intent['network']) ? (string) $intent['network'] : null,
                 'address' => (string) $intent['address'],
-                'amount_sats' => (int) $intent['amount_sats'],
+                'amount_sats' => isset($intent['amount_sats']) ? (int) $intent['amount_sats'] : null,
+                'amount_atomic' => isset($intent['amount_atomic']) ? (string) $intent['amount_atomic'] : null,
+                'atomic_unit' => isset($intent['atomic_unit']) ? (string) $intent['atomic_unit'] : null,
                 'fiat_amount' => isset($intent['fiat_amount']) ? (string) $intent['fiat_amount'] : null,
                 'fiat_currency' => isset($intent['fiat_currency']) ? (string) $intent['fiat_currency'] : null,
                 'environment' => $environment,
                 'expires_at' => $this->databaseDate($intent['expires_at'] ?? null),
             ],
-            ['status', 'address', 'amount_sats', 'fiat_amount', 'fiat_currency', 'environment', 'expires_at']
+            ['status', 'asset', 'network', 'address', 'amount_sats', 'amount_atomic', 'atomic_unit', 'fiat_amount', 'fiat_currency', 'environment', 'expires_at']
         );
     }
 

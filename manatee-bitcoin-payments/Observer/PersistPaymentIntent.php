@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Manatee\BitcoinPayments\Observer;
 
-use Manatee\BitcoinPayments\Model\Config;
 use Manatee\BitcoinPayments\Model\Payment\Bitcoin;
+use Manatee\BitcoinPayments\Model\PaymentAsset;
 use Manatee\BitcoinPayments\Model\PaymentStorage;
 use Magento\Framework\Event\Observer;
 use Magento\Framework\Event\ObserverInterface;
@@ -25,14 +25,16 @@ final class PersistPaymentIntent implements ObserverInterface
         }
 
         $payment = $order->getPayment();
-        if ($payment === null || $payment->getMethod() !== Config::METHOD_CODE) {
+        if ($payment === null || !PaymentAsset::isMethodCode((string) $payment->getMethod())) {
             return;
         }
 
         $paymentId = trim((string) $payment->getAdditionalInformation(Bitcoin::INFO_PAYMENT_ID));
         $address = trim((string) $payment->getAdditionalInformation(Bitcoin::INFO_ADDRESS));
+        $asset = PaymentAsset::fromMethodCode((string) $payment->getMethod());
         $amountSats = (int) $payment->getAdditionalInformation(Bitcoin::INFO_AMOUNT_SATS);
-        if ($paymentId === '' || $address === '' || $amountSats <= 0) {
+        $amountAtomic = (string) $payment->getAdditionalInformation(Bitcoin::INFO_AMOUNT_ATOMIC);
+        if ($paymentId === '' || $address === '' || ($asset === PaymentAsset::XMR ? !preg_match('/^[1-9][0-9]*$/', $amountAtomic) : $amountSats <= 0)) {
             throw new \RuntimeException('Manatee payment metadata is incomplete.');
         }
 
@@ -42,8 +44,12 @@ final class PersistPaymentIntent implements ObserverInterface
             [
                 'id' => $paymentId,
                 'status' => (string) $payment->getAdditionalInformation(Bitcoin::INFO_STATUS),
+                'asset' => $asset,
+                'network' => (string) $payment->getAdditionalInformation(Bitcoin::INFO_NETWORK),
                 'address' => $address,
-                'amount_sats' => $amountSats,
+                'amount_sats' => $asset === PaymentAsset::XMR ? null : $amountSats,
+                'amount_atomic' => $asset === PaymentAsset::XMR ? $amountAtomic : null,
+                'atomic_unit' => $asset === PaymentAsset::XMR ? 'piconero' : null,
                 'expires_at' => (string) $payment->getAdditionalInformation(Bitcoin::INFO_EXPIRES_AT),
                 'fiat_amount' => (string) $payment->getAdditionalInformation(Bitcoin::INFO_FIAT_AMOUNT),
                 'fiat_currency' => (string) $payment->getAdditionalInformation(Bitcoin::INFO_FIAT_CURRENCY),

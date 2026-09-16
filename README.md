@@ -1,6 +1,6 @@
-# Manatee Bitcoin Payments for Magento 2
+# Manatee Crypto Payments for Magento 2
 
-This directory contains a Magento Open Source payment extension for the Manatee Bitcoin Payment API and a reproducible local Docker environment.
+This directory contains a Magento Open Source payment extension for Bitcoin (BTC), Bitcoin Cash (BCH), and Monero (XMR) through the Manatee Payment API, plus a reproducible local Docker environment.
 
 ## Compatibility
 
@@ -13,11 +13,11 @@ The included development stack defaults to Magento Open Source 2.4.8-p4, PHP 8.4
 
 ## Checkout Flow
 
-1. The customer selects Bitcoin during Magento checkout.
-2. The module creates a payment through `POST /v1/btc/payments` while Magento places the order.
+1. The customer selects Bitcoin, Bitcoin Cash, or Monero as a distinct Magento payment method.
+2. The module creates a payment through `POST /v1/btc/payments`, `POST /v1/bch/payments`, or `POST /v1/xmr/payments` while Magento places the order.
 3. A stable key based on the Magento increment ID makes retries idempotent.
 4. Magento stores the Manatee payment ID on the order payment and in `manatee_payment`.
-5. The customer is redirected to a local instruction page containing the exact satoshi amount, address, expiry, and a locally rendered QR code.
+5. The customer is redirected to a local instruction page containing the exact asset amount, address, expiry, and a locally rendered QR code. XMR is always shown as an exact piconero and XMR amount.
 6. The page polls Magento for locally persisted status. Signed webhooks remain the authoritative state update path.
 7. `payment.confirmed` creates and pays the Magento invoice. Terminal unpaid events cancel the order and restore Magento inventory.
 
@@ -44,7 +44,7 @@ The module's own `composer.json` uses the `magento2-module` package type so it c
 
 ## Configuration
 
-Open **Stores > Configuration > Sales > Payment Methods > Manatee Bitcoin Payments** and configure:
+Open **Stores > Configuration > Sales > Payment Methods** and configure each required Manatee method:
 
 - Enabled
 - Checkout title and description
@@ -53,12 +53,12 @@ Open **Stores > Configuration > Sales > Payment Methods > Manatee Bitcoin Paymen
 - API key
 - Webhook secret
 - Optional webhook URL override
-- Required confirmations
+- Required confirmations (1–6 for BTC/BCH, 10–60 for XMR)
 - Payment expiry
 - Local HTTP allowance for development only
 - Debug logging
 
-Save the configuration before using **Test saved API configuration**. API keys and webhook secrets use Magento's encrypted configuration backend.
+BTC and BCH use their own per-method test/live credentials. XMR has independent encrypted API and webhook credentials and defaults to Stagenet; Mainnet requires explicit selection and matching production credentials. Save the configuration before using **Test saved API configuration**. API keys and webhook secrets use Magento's encrypted configuration backend.
 
 Default webhook endpoint for store ID `1`:
 
@@ -73,7 +73,7 @@ The endpoint requires:
 - `X-Manatee-Timestamp`
 - `X-Manatee-Signature: sha256=<hex hmac>`
 
-The signature covers `X-Manatee-Timestamp + "." + raw_body`. Requests outside a five-minute window are rejected. Event IDs are persisted for replay protection and duplicate delivery handling.
+The signature covers `X-Manatee-Timestamp + "." + raw_body`. Requests outside a five-minute window are rejected. Event IDs are persisted for replay protection and duplicate delivery handling. Signed XMR events use the dedicated XMR secret; all events must match the asset and network persisted for the order payment.
 
 ## Local Magento Shop
 
@@ -140,7 +140,7 @@ docker compose down --volumes
 ## Payment State Mapping
 
 - `pending`: Magento order remains `pending_payment`
-- `detected`: Magento order remains `pending_payment` with a history entry
+- `detected`: Magento order remains `pending_payment` with an asset-specific history entry
 - `confirmed`: Magento creates and pays an invoice, then moves the order to `processing`
 - `expired`, `failed`, `cancelled`: Magento cancels an unpaid order
 
@@ -154,4 +154,4 @@ Install development dependencies through the module Composer package or run PHPU
 vendor/bin/phpunit -c app/code/Manatee/BitcoinPayments/phpunit.xml.dist
 ```
 
-The unit suite covers webhook authentication, timestamp validation, unknown signed events, and structured plan-capacity errors. Full checkout, invoice, webhook, and cancellation behavior should additionally be exercised in the included Magento Docker shop.
+The unit suite covers asset routing and scope validation, exact XMR atomic values, signed XMR webhooks, webhook authentication, idempotent status transitions, and structured plan-capacity errors. Full checkout, invoice, webhook, and cancellation behavior should additionally be exercised in the included Magento Docker shop.

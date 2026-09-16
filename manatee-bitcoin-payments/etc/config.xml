@@ -20,6 +20,40 @@
                 <allow_local_http>0</allow_local_http>
                 <debug>0</debug>
             </manatee_bitcoin>
+            <manatee_bitcoin_cash>
+                <active>0</active>
+                <model>Manatee\BitcoinPayments\Model\Payment\BitcoinCash</model>
+                <order_status>pending_payment</order_status>
+                <payment_action>order</payment_action>
+                <title>Bitcoin Cash</title>
+                <description>Pay securely with on-chain Bitcoin Cash.</description>
+                <group>offline</group>
+                <sort_order>751</sort_order>
+                <allowspecific>0</allowspecific>
+                <environment>test</environment>
+                <api_base_url>https://api.manatee-api.io</api_base_url>
+                <confirmations_required>2</confirmations_required>
+                <payment_expiry_minutes>30</payment_expiry_minutes>
+                <allow_local_http>0</allow_local_http>
+                <debug>0</debug>
+            </manatee_bitcoin_cash>
+            <manatee_monero>
+                <active>0</active>
+                <model>Manatee\BitcoinPayments\Model\Payment\Monero</model>
+                <order_status>pending_payment</order_status>
+                <payment_action>order</payment_action>
+                <title>Monero</title>
+                <description>Pay securely with on-chain Monero.</description>
+                <group>offline</group>
+                <sort_order>752</sort_order>
+                <allowspecific>0</allowspecific>
+                <environment>stagenet</environment>
+                <api_base_url>https://api.manatee-api.io</api_base_url>
+                <confirmations_required>10</confirmations_required>
+                <payment_expiry_minutes>30</payment_expiry_minutes>
+                <allow_local_http>0</allow_local_http>
+                <debug>0</debug>
+            </manatee_monero>
         </payment>
     </default>
 </config>

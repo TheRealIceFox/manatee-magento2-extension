@@ -52,7 +52,7 @@ final class PaymentStateService
         $order->setState(Order::STATE_PENDING_PAYMENT);
         $order->setStatus(Order::STATE_PENDING_PAYMENT);
         $order->addCommentToStatusHistory(
-            (string) __('Bitcoin transaction detected by Manatee (%1 confirmations).', $confirmations)
+            (string) __('%1 transaction detected by Manatee (%2 confirmations).', $this->assetLabel($order), $confirmations)
         );
         $this->orderRepository->save($order);
     }
@@ -66,7 +66,7 @@ final class PaymentStateService
 
         if ($order->isCanceled() || in_array($order->getState(), [Order::STATE_CLOSED, Order::STATE_COMPLETE], true)) {
             $order->addCommentToStatusHistory(
-                (string) __('Bitcoin payment confirmed after the order reached a terminal state. Manual review is required.')
+                (string) __('%1 payment confirmed after the order reached a terminal state. Manual review is required.', $this->assetLabel($order))
             );
             $this->orderRepository->save($order);
             return;
@@ -100,7 +100,7 @@ final class PaymentStateService
         $order->setStatus(Order::STATE_PROCESSING);
         $order->setIsInProcess(true);
         $order->addCommentToStatusHistory(
-            (string) __('Bitcoin payment confirmed by Manatee (%1 confirmations).', max(0, (int) ($data['confirmations'] ?? 0)))
+            (string) __('%1 payment confirmed by Manatee (%2 confirmations).', $this->assetLabel($order), max(0, (int) ($data['confirmations'] ?? 0)))
         );
 
         $this->transactionFactory->create()
@@ -120,7 +120,7 @@ final class PaymentStateService
         if ($order->canCancel()) {
             $order->cancel();
         }
-        $order->addCommentToStatusHistory((string) __('Bitcoin payment marked %1 by Manatee.', $status));
+        $order->addCommentToStatusHistory((string) __('%1 payment marked %2 by Manatee.', $this->assetLabel($order), $status));
         $this->orderRepository->save($order);
     }
 
@@ -128,5 +128,10 @@ final class PaymentStateService
     {
         return (float) $order->getTotalPaid() >= (float) $order->getGrandTotal()
             || in_array($order->getState(), [Order::STATE_PROCESSING, Order::STATE_COMPLETE, Order::STATE_CLOSED], true);
+    }
+
+    private function assetLabel(Order $order): string
+    {
+        return PaymentAsset::label(PaymentAsset::fromMethodCode((string) $order->getPayment()?->getMethod()));
     }
 }

@@ -8,6 +8,7 @@ use Manatee\BitcoinPayments\Block\Info;
 use Manatee\BitcoinPayments\Model\ApiClient;
 use Manatee\BitcoinPayments\Model\ApiException;
 use Manatee\BitcoinPayments\Model\Config;
+use Manatee\BitcoinPayments\Model\PaymentAsset;
 use Manatee\BitcoinPayments\Model\PaymentCancellation;
 use Magento\Directory\Helper\Data as DirectoryHelper;
 use Magento\Framework\Api\AttributeValueFactory;
@@ -23,7 +24,7 @@ use Magento\Payment\Model\Method\AbstractMethod;
 use Magento\Payment\Model\Method\Logger as PaymentLogger;
 use Psr\Log\LoggerInterface;
 
-final class Bitcoin extends AbstractMethod
+class Bitcoin extends AbstractMethod
 {
     public const INFO_PAYMENT_ID = 'manatee_payment_id';
     public const INFO_STATUS = 'manatee_status';
@@ -33,6 +34,10 @@ final class Bitcoin extends AbstractMethod
     public const INFO_FIAT_AMOUNT = 'manatee_fiat_amount';
     public const INFO_FIAT_CURRENCY = 'manatee_fiat_currency';
     public const INFO_ENVIRONMENT = 'manatee_environment';
+    public const INFO_ASSET = 'manatee_asset';
+    public const INFO_NETWORK = 'manatee_network';
+    public const INFO_AMOUNT_ATOMIC = 'manatee_amount_atomic';
+    public const INFO_ATOMIC_UNIT = 'manatee_atomic_unit';
 
     protected $_code = Config::METHOD_CODE;
     protected $_isOffline = false;
@@ -87,20 +92,21 @@ final class Bitcoin extends AbstractMethod
         }
 
         $storeId = (int) $order->getStoreId();
-        $this->manateeConfig->assertReady($storeId);
+        $asset = PaymentAsset::fromMethodCode((string) $this->getCode());
+        $this->manateeConfig->assertReady($storeId, $asset);
         $fiatAmount = number_format((float) $order->getGrandTotal(), 2, '.', '');
         $fiatCurrency = strtoupper((string) $order->getOrderCurrencyCode());
         if ((float) $fiatAmount <= 0 || preg_match('/^[A-Z]{3}$/', $fiatCurrency) !== 1) {
-            throw new LocalizedException(__('The order amount or currency is not valid for Bitcoin payment.'));
+            throw new LocalizedException(__('The order amount or currency is not valid for crypto payment.'));
         }
 
         $incrementId = (string) $order->getIncrementId();
         $payload = [
             'fiat_amount' => $fiatAmount,
             'fiat_currency' => $fiatCurrency,
-            'webhook_url' => $this->manateeConfig->getWebhookUrl($storeId),
-            'required_confirmations' => $this->manateeConfig->getConfirmationsRequired($storeId),
-            'expires_in' => $this->manateeConfig->getExpirySeconds($storeId),
+            'webhook_url' => $this->manateeConfig->getWebhookUrl($storeId, $asset),
+            'required_confirmations' => $this->manateeConfig->getConfirmationsRequired($storeId, $asset),
+            'expires_in' => $this->manateeConfig->getExpirySeconds($storeId, $asset),
             'description' => 'Magento order ' . $incrementId,
             'reference' => 'magento_order_' . $incrementId,
         ];
@@ -109,7 +115,8 @@ final class Bitcoin extends AbstractMethod
             $intent = $this->apiClient->createPayment(
                 $payload,
                 'manatee_magento_order_' . $incrementId,
-                $storeId
+                $storeId,
+                $asset,
             );
         } catch (ApiException $exception) {
             if ($exception->isActiveWebhookLimit()) {
@@ -119,12 +126,12 @@ final class Bitcoin extends AbstractMethod
                     'allowed' => $exception->getAllowed(),
                 ]);
                 throw new LocalizedException(
-                    __('Bitcoin checkout is temporarily at capacity. Please try again shortly or choose another payment method.')
+                    __('Crypto checkout is temporarily at capacity. Please try again shortly or choose another payment method.')
                 );
             }
 
             throw new LocalizedException(
-                __('Bitcoin payment could not be started. Please choose another payment method or try again.')
+                __('Crypto payment could not be started. Please choose another payment method or try again.')
             );
         } catch (\Throwable $exception) {
             $this->manateeLogger->error('Could not create a Manatee payment.', [
@@ -132,7 +139,7 @@ final class Bitcoin extends AbstractMethod
                 'exception_class' => $exception::class,
             ]);
             throw new LocalizedException(
-                __('Bitcoin payment could not be started. Please choose another payment method or try again.')
+                __('Crypto payment could not be started. Please choose another payment method or try again.')
             );
         }
 
@@ -142,11 +149,15 @@ final class Bitcoin extends AbstractMethod
         $payment->setAdditionalInformation(self::INFO_PAYMENT_ID, (string) $intent['id']);
         $payment->setAdditionalInformation(self::INFO_STATUS, (string) ($intent['status'] ?? 'pending'));
         $payment->setAdditionalInformation(self::INFO_ADDRESS, (string) $intent['address']);
-        $payment->setAdditionalInformation(self::INFO_AMOUNT_SATS, (int) $intent['amount_sats']);
+        $payment->setAdditionalInformation(self::INFO_AMOUNT_SATS, $asset === PaymentAsset::XMR ? null : (int) $intent['amount_sats']);
+        $payment->setAdditionalInformation(self::INFO_AMOUNT_ATOMIC, $asset === PaymentAsset::XMR ? (string) $intent['amount_atomic'] : null);
+        $payment->setAdditionalInformation(self::INFO_ATOMIC_UNIT, $asset === PaymentAsset::XMR ? 'piconero' : null);
+        $payment->setAdditionalInformation(self::INFO_ASSET, $asset);
+        $payment->setAdditionalInformation(self::INFO_NETWORK, isset($intent['network']) ? (string) $intent['network'] : null);
         $payment->setAdditionalInformation(self::INFO_EXPIRES_AT, (string) ($intent['expires_at'] ?? ''));
         $payment->setAdditionalInformation(self::INFO_FIAT_AMOUNT, (string) ($intent['fiat_amount'] ?? $fiatAmount));
         $payment->setAdditionalInformation(self::INFO_FIAT_CURRENCY, (string) ($intent['fiat_currency'] ?? $fiatCurrency));
-        $payment->setAdditionalInformation(self::INFO_ENVIRONMENT, $this->manateeConfig->getEnvironment($storeId));
+        $payment->setAdditionalInformation(self::INFO_ENVIRONMENT, $this->manateeConfig->getEnvironment($storeId, $asset));
 
         return $this;
     }
@@ -165,7 +176,7 @@ final class Bitcoin extends AbstractMethod
 
         try {
             $storeId = $quote !== null ? (int) $quote->getStoreId() : null;
-            $this->manateeConfig->assertReady($storeId);
+            $this->manateeConfig->assertReady($storeId, PaymentAsset::fromMethodCode((string) $this->getCode()));
             return true;
         } catch (\Throwable) {
             return false;

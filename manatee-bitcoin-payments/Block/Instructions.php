@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Manatee\BitcoinPayments\Block;
 
-use Manatee\BitcoinPayments\Model\Config;
 use Manatee\BitcoinPayments\Model\Payment\Bitcoin;
+use Manatee\BitcoinPayments\Model\PaymentAsset;
 use Manatee\BitcoinPayments\Model\PaymentStorage;
 use Manatee\BitcoinPayments\Model\QrCode;
 use Manatee\BitcoinPayments\Model\StatusToken;
@@ -49,7 +49,7 @@ final class Instructions extends Template
         }
 
         $order = $this->orderFactory->create()->loadByIncrementId($incrementId);
-        if (!(int) $order->getId() || $order->getPayment()?->getMethod() !== Config::METHOD_CODE) {
+        if (!(int) $order->getId() || !PaymentAsset::isMethodCode((string) $order->getPayment()?->getMethod())) {
             return null;
         }
 
@@ -78,14 +78,30 @@ final class Instructions extends Template
         return $this->paymentData;
     }
 
-    public function getBitcoinUri(): string
+    public function getPaymentUri(): string
     {
         $payment = $this->getPaymentData();
         if ($payment === null) {
             return '';
         }
 
-        return 'bitcoin:' . $payment['address'] . '?amount=' . $this->getBitcoinAmount();
+        $asset = $this->getAsset();
+        if ($asset === PaymentAsset::XMR) {
+            $amount = $this->getXmrAmount();
+            return $amount === '' ? '' : 'monero:' . rawurlencode((string) $payment['address']) . '?tx_amount=' . rawurlencode($amount);
+        }
+
+        $amount = $this->getBitcoinAmount();
+        if ($asset === PaymentAsset::BCH) {
+            $address = strtolower((string) $payment['address']);
+            if (!preg_match('/^(bitcoincash|bchtest|bchreg):/', $address)) {
+                $address = 'bitcoincash:' . $address;
+            }
+
+            return $address . '?amount=' . $amount;
+        }
+
+        return 'bitcoin:' . rawurlencode((string) $payment['address']) . '?amount=' . $amount;
     }
 
     public function getBitcoinAmount(): string
@@ -96,7 +112,35 @@ final class Instructions extends Template
 
     public function getQrCode(): string
     {
-        return $this->qrCode->svgDataUri($this->getBitcoinUri());
+        return $this->qrCode->svgDataUri($this->getPaymentUri());
+    }
+
+    public function getAsset(): string
+    {
+        return PaymentAsset::normalize((string) ($this->getPaymentData()['asset'] ?? PaymentAsset::BTC));
+    }
+
+    public function getAssetLabel(): string
+    {
+        return PaymentAsset::label($this->getAsset());
+    }
+
+    public function getAmountDisplay(): string
+    {
+        $payment = $this->getPaymentData();
+        if ($payment === null) {
+            return '';
+        }
+
+        if ($this->getAsset() === PaymentAsset::XMR) {
+            $atomic = (string) ($payment['amount_atomic'] ?? '');
+            $amount = $this->getXmrAmount();
+            return $amount === '' ? '' : $this->groupDigits($atomic) . ' piconero (' . $amount . ' XMR)';
+        }
+
+        $sats = max(0, (int) ($payment['amount_sats'] ?? 0));
+        $display = number_format($sats) . ' sats';
+        return $this->getAsset() === PaymentAsset::BCH ? $display . ' (' . $this->getBitcoinAmount() . ' BCH)' : $display;
     }
 
     public function getFormattedExpiry(): string
@@ -139,6 +183,7 @@ final class Instructions extends Template
                     && in_array((string) ($payment['status'] ?? ''), ['detected', 'confirmed'], true),
                 'initialStatus' => (string) ($payment['status'] ?? 'pending'),
                 'intervalMs' => 5000,
+                'assetLabel' => $this->getAssetLabel(),
             ],
         ]);
     }
@@ -152,8 +197,10 @@ final class Instructions extends Template
 
         $paymentId = trim((string) $payment->getAdditionalInformation(Bitcoin::INFO_PAYMENT_ID));
         $address = trim((string) $payment->getAdditionalInformation(Bitcoin::INFO_ADDRESS));
+        $asset = PaymentAsset::fromMethodCode((string) $payment->getMethod());
         $amountSats = (int) $payment->getAdditionalInformation(Bitcoin::INFO_AMOUNT_SATS);
-        if ($paymentId === '' || $address === '' || $amountSats <= 0) {
+        $amountAtomic = (string) $payment->getAdditionalInformation(Bitcoin::INFO_AMOUNT_ATOMIC);
+        if ($paymentId === '' || $address === '' || ($asset === PaymentAsset::XMR ? !preg_match('/^[1-9][0-9]*$/', $amountAtomic) : $amountSats <= 0)) {
             return;
         }
 
@@ -163,13 +210,33 @@ final class Instructions extends Template
             [
                 'id' => $paymentId,
                 'status' => (string) $payment->getAdditionalInformation(Bitcoin::INFO_STATUS),
+                'asset' => $asset,
+                'network' => (string) $payment->getAdditionalInformation(Bitcoin::INFO_NETWORK),
                 'address' => $address,
-                'amount_sats' => $amountSats,
+                'amount_sats' => $asset === PaymentAsset::XMR ? null : $amountSats,
+                'amount_atomic' => $asset === PaymentAsset::XMR ? $amountAtomic : null,
+                'atomic_unit' => $asset === PaymentAsset::XMR ? 'piconero' : null,
                 'expires_at' => (string) $payment->getAdditionalInformation(Bitcoin::INFO_EXPIRES_AT),
                 'fiat_amount' => (string) $payment->getAdditionalInformation(Bitcoin::INFO_FIAT_AMOUNT),
                 'fiat_currency' => (string) $payment->getAdditionalInformation(Bitcoin::INFO_FIAT_CURRENCY),
             ],
             (string) $payment->getAdditionalInformation(Bitcoin::INFO_ENVIRONMENT)
         );
+    }
+
+    private function getXmrAmount(): string
+    {
+        $atomic = (string) ($this->getPaymentData()['amount_atomic'] ?? '');
+        if (preg_match('/^[1-9][0-9]*$/', $atomic) !== 1) {
+            return '';
+        }
+
+        $padded = str_pad($atomic, 13, '0', STR_PAD_LEFT);
+        return substr($padded, 0, -12) . '.' . substr($padded, -12);
+    }
+
+    private function groupDigits(string $digits): string
+    {
+        return preg_replace('/\B(?=(?:\d{3})+(?!\d))/', ',', $digits) ?? $digits;
     }
 }

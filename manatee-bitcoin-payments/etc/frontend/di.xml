@@ -4,7 +4,7 @@
     <type name="Magento\Checkout\Model\CompositeConfigProvider">
         <arguments>
             <argument name="configProviders" xsi:type="array">
-                <item name="manatee_bitcoin" xsi:type="object">Manatee\BitcoinPayments\Model\CheckoutConfigProvider</item>
+                <item name="manatee_crypto" xsi:type="object">Manatee\BitcoinPayments\Model\CheckoutConfigProvider</item>
             </argument>
         </arguments>
     </type>

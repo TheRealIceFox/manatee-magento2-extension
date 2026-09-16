@@ -1,6 +1,6 @@
 {
   "name": "manatee/magento2-bitcoin-payments",
-  "description": "Non-custodial Bitcoin payments for Magento Open Source through the Manatee API.",
+  "description": "Non-custodial Bitcoin, Bitcoin Cash, and Monero payments for Magento Open Source through the Manatee API.",
   "type": "magento2-module",
   "license": "MIT",
   "homepage": "https://manatee-api.io",

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Manatee\BitcoinPayments\Controller\Payment;
 
-use Manatee\BitcoinPayments\Model\Config;
+use Manatee\BitcoinPayments\Model\PaymentAsset;
 use Manatee\BitcoinPayments\Model\PaymentStorage;
 use Manatee\BitcoinPayments\Model\StatusToken;
 use Magento\Framework\App\Action\HttpGetActionInterface;
@@ -46,7 +46,7 @@ class Status implements HttpGetActionInterface
         } catch (\Throwable) {
             return $result->setHttpResponseCode(404)->setData(['message' => 'order not found']);
         }
-        if ($order->getPayment()?->getMethod() !== Config::METHOD_CODE) {
+        if (!PaymentAsset::isMethodCode((string) $order->getPayment()?->getMethod())) {
             return $result->setHttpResponseCode(404)->setData(['message' => 'order not found']);
         }
 

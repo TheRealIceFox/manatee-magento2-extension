@@ -7,21 +7,21 @@ $qrCode = $block->getQrCode();
 <?php if ($order !== null && $payment !== null): ?>
     <section class="manatee-payment" data-mage-init='<?= $block->escapeHtmlAttr($block->getMageInitJson()) ?>'>
         <header class="manatee-payment__header">
-            <p class="manatee-payment__eyebrow"><?= $block->escapeHtml(__('Bitcoin payment')) ?></p>
+            <p class="manatee-payment__eyebrow"><?= $block->escapeHtml(__('%1 payment', $block->getAssetLabel())) ?></p>
             <h1><?= $block->escapeHtml(__('Complete order %1', $order->getIncrementId())) ?></h1>
-            <p><?= $block->escapeHtml(__('Send the exact Bitcoin amount below before the payment expires. Keep this page open while the transaction is detected.')) ?></p>
+            <p><?= $block->escapeHtml(__('Send the exact %1 amount below before the payment expires. Keep this page open while the transaction is detected.', $block->getAssetLabel())) ?></p>
         </header>
 
-        <?php if ((string) $payment['environment'] === 'test'): ?>
+        <?php if ((string) $payment['environment'] === 'test' || (string) $payment['environment'] === 'stagenet'): ?>
             <div class="message notice">
-                <span><?= $block->escapeHtml(__('Test mode uses Testnet4 coins and does not move real BTC.')) ?></span>
+                <span><?= $block->escapeHtml(__('%1 test network funds do not move real mainnet value.', $block->getAssetLabel())) ?></span>
             </div>
         <?php endif; ?>
 
         <div class="manatee-payment__grid">
             <?php if ($qrCode !== ''): ?>
-                <a class="manatee-payment__qr" href="<?= $block->escapeUrl($block->getBitcoinUri()) ?>">
-                    <img src="<?= $block->escapeHtmlAttr($qrCode) ?>" alt="<?= $block->escapeHtmlAttr(__('Bitcoin payment QR code')) ?>"/>
+                <a class="manatee-payment__qr" href="<?= $block->escapeUrl($block->getPaymentUri()) ?>">
+                    <img src="<?= $block->escapeHtmlAttr($qrCode) ?>" alt="<?= $block->escapeHtmlAttr(__('%1 payment QR code', $block->getAssetLabel())) ?>"/>
                 </a>
             <?php endif; ?>
 
@@ -29,14 +29,14 @@ $qrCode = $block->getQrCode();
                 <div>
                     <dt><?= $block->escapeHtml(__('Amount')) ?></dt>
                     <dd>
-                        <strong><?= $block->escapeHtml((string) $payment['amount_sats']) ?> sats</strong>
-                        <button type="button" class="action secondary" data-manatee-copy="<?= $block->escapeHtmlAttr((string) $payment['amount_sats']) ?>">
+                        <strong><?= $block->escapeHtml($block->getAmountDisplay()) ?></strong>
+                        <button type="button" class="action secondary" data-manatee-copy="<?= $block->escapeHtmlAttr((string) ($payment['amount_atomic'] ?? $payment['amount_sats'])) ?>">
                             <?= $block->escapeHtml(__('Copy')) ?>
                         </button>
                     </dd>
                 </div>
                 <div>
-                    <dt><?= $block->escapeHtml(__('Bitcoin address')) ?></dt>
+                    <dt><?= $block->escapeHtml(__('%1 address', $block->getAssetLabel())) ?></dt>
                     <dd>
                         <code><?= $block->escapeHtml((string) $payment['address']) ?></code>
                         <button type="button" class="action secondary" data-manatee-copy="<?= $block->escapeHtmlAttr((string) $payment['address']) ?>">
@@ -61,6 +61,6 @@ $qrCode = $block->getQrCode();
     </section>
 <?php else: ?>
     <div class="message error">
-        <span><?= $block->escapeHtml(__('The Bitcoin payment details are unavailable. Please contact the store.')) ?></span>
+        <span><?= $block->escapeHtml(__('The crypto payment details are unavailable. Please contact the store.')) ?></span>
     </div>
 <?php endif; ?>

@@ -6,12 +6,16 @@
         <column xsi:type="int" name="order_id" unsigned="true" nullable="false" comment="Order ID"/>
         <column xsi:type="smallint" name="store_id" unsigned="true" nullable="false" comment="Store ID"/>
         <column xsi:type="varchar" name="status" nullable="false" length="32" default="pending" comment="Payment Status"/>
-        <column xsi:type="varchar" name="address" nullable="false" length="128" comment="Bitcoin Address"/>
-        <column xsi:type="bigint" name="amount_sats" unsigned="true" nullable="false" comment="Satoshi Amount"/>
+        <column xsi:type="varchar" name="asset" nullable="false" length="8" default="btc" comment="Payment Asset"/>
+        <column xsi:type="varchar" name="network" nullable="true" length="16" comment="Payment Network"/>
+        <column xsi:type="varchar" name="address" nullable="false" length="128" comment="Payment Address"/>
+        <column xsi:type="bigint" name="amount_sats" unsigned="true" nullable="true" comment="Satoshi Amount"/>
+        <column xsi:type="varchar" name="amount_atomic" nullable="true" length="32" comment="Atomic Amount"/>
+        <column xsi:type="varchar" name="atomic_unit" nullable="true" length="16" comment="Atomic Unit"/>
         <column xsi:type="varchar" name="fiat_amount" nullable="true" length="32" comment="Fiat Amount"/>
         <column xsi:type="varchar" name="fiat_currency" nullable="true" length="3" comment="Fiat Currency"/>
         <column xsi:type="varchar" name="environment" nullable="false" length="16" default="test" comment="Environment"/>
-        <column xsi:type="varchar" name="txid" nullable="true" length="128" comment="Bitcoin Transaction ID"/>
+        <column xsi:type="varchar" name="txid" nullable="true" length="128" comment="Transaction ID"/>
         <column xsi:type="int" name="confirmations" unsigned="true" nullable="false" default="0" comment="Confirmations"/>
         <column xsi:type="timestamp" name="expires_at" nullable="true" on_update="false" comment="Payment Expiry"/>
         <column xsi:type="timestamp" name="created_at" nullable="false" default="CURRENT_TIMESTAMP" on_update="false" comment="Created At"/>

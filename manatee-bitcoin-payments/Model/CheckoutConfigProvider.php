@@ -20,16 +20,18 @@ final class CheckoutConfigProvider implements ConfigProviderInterface
     public function getConfig(): array
     {
         $storeId = (int) $this->storeManager->getStore()->getId();
+        $methods = [];
+        foreach (PaymentAsset::all() as $asset) {
+            $methods[PaymentAsset::methodCode($asset)] = [
+                'title' => $this->config->getTitle($storeId, $asset),
+                'description' => $this->config->getDescription($storeId, $asset),
+                'environment' => $this->config->getEnvironment($storeId, $asset),
+                'instructionsUrl' => $this->urlBuilder->getUrl('manatee/payment/instructions'),
+            ];
+        }
 
         return [
-            'payment' => [
-                Config::METHOD_CODE => [
-                    'title' => $this->config->getTitle($storeId),
-                    'description' => $this->config->getDescription($storeId),
-                    'environment' => $this->config->getEnvironment($storeId),
-                    'instructionsUrl' => $this->urlBuilder->getUrl('manatee/payment/instructions'),
-                ],
-            ],
+            'payment' => $methods,
         ];
     }
 }

@@ -13,9 +13,7 @@ use Magento\Store\Model\StoreManagerInterface;
 
 final class Config
 {
-    public const METHOD_CODE = 'manatee_bitcoin';
-
-    private const XML_PREFIX = 'payment/' . self::METHOD_CODE . '/';
+    public const METHOD_CODE = PaymentAsset::BTC_METHOD_CODE;
 
     public function __construct(
         private readonly ScopeConfigInterface $scopeConfig,
@@ -24,46 +22,53 @@ final class Config
     ) {
     }
 
-    public function isActive(?int $storeId = null): bool
+    public function isActive(?int $storeId = null, string $asset = PaymentAsset::BTC): bool
     {
-        return $this->getFlag('active', $storeId);
+        return $this->getFlag('active', $storeId, $asset);
     }
 
-    public function getTitle(?int $storeId = null): string
+    public function getTitle(?int $storeId = null, string $asset = PaymentAsset::BTC): string
     {
-        return trim($this->getValue('title', $storeId));
+        return trim($this->getValue('title', $storeId, $asset));
     }
 
-    public function getDescription(?int $storeId = null): string
+    public function getDescription(?int $storeId = null, string $asset = PaymentAsset::BTC): string
     {
-        return trim($this->getValue('description', $storeId));
+        return trim($this->getValue('description', $storeId, $asset));
     }
 
-    public function getEnvironment(?int $storeId = null): string
+    public function getEnvironment(?int $storeId = null, string $asset = PaymentAsset::BTC): string
     {
-        return $this->getValue('environment', $storeId) === 'live' ? 'live' : 'test';
+        $asset = PaymentAsset::normalize($asset);
+        if ($asset === PaymentAsset::XMR) {
+            return $this->getValue('environment', $storeId, $asset) === 'mainnet' ? 'mainnet' : 'stagenet';
+        }
+
+        return $this->getValue('environment', $storeId, $asset) === 'live' ? 'live' : 'test';
     }
 
-    public function getApiBaseUrl(?int $storeId = null): string
+    public function getApiBaseUrl(?int $storeId = null, string $asset = PaymentAsset::BTC): string
     {
-        return $this->normalizeUrl($this->getValue('api_base_url', $storeId), $this->allowsLocalHttp($storeId));
+        $asset = PaymentAsset::normalize($asset);
+        return $this->normalizeUrl($this->getValue('api_base_url', $storeId, $asset), $asset === PaymentAsset::XMR ? false : $this->allowsLocalHttp($storeId, $asset));
     }
 
-    public function getApiKey(?int $storeId = null): string
+    public function getApiKey(?int $storeId = null, string $asset = PaymentAsset::BTC): string
     {
-        return $this->getSecret('api_key', $storeId);
+        return $this->getSecret('api_key', $storeId, $asset);
     }
 
-    public function getWebhookSecret(?int $storeId = null): string
+    public function getWebhookSecret(?int $storeId = null, string $asset = PaymentAsset::BTC): string
     {
-        return $this->getSecret('webhook_secret', $storeId);
+        return $this->getSecret('webhook_secret', $storeId, $asset);
     }
 
-    public function getWebhookUrl(int $storeId): string
+    public function getWebhookUrl(int $storeId, string $asset = PaymentAsset::BTC): string
     {
-        $override = trim($this->getValue('webhook_url_override', $storeId));
+        $asset = PaymentAsset::normalize($asset);
+        $override = trim($this->getValue('webhook_url_override', $storeId, $asset));
         if ($override !== '') {
-            return $this->normalizeUrl($override, $this->allowsLocalHttp($storeId));
+            return $this->normalizeUrl($override, $asset === PaymentAsset::XMR ? false : $this->allowsLocalHttp($storeId, $asset));
         }
 
         $store = $this->storeManager->getStore($storeId);
@@ -71,69 +76,74 @@ final class Config
 
         return $this->normalizeUrl(
             $baseUrl . '/manatee/webhook/index/store/' . $storeId,
-            $this->allowsLocalHttp($storeId)
+            $asset === PaymentAsset::XMR ? false : $this->allowsLocalHttp($storeId, $asset)
         );
     }
 
-    public function getConfirmationsRequired(?int $storeId = null): int
+    public function getConfirmationsRequired(?int $storeId = null, string $asset = PaymentAsset::BTC): int
     {
-        return max(1, min(6, (int) $this->getValue('confirmations_required', $storeId)));
+        $asset = PaymentAsset::normalize($asset);
+        if ($asset === PaymentAsset::XMR) {
+            return max(10, min(60, (int) $this->getValue('confirmations_required', $storeId, $asset)));
+        }
+
+        return max(1, min(6, (int) $this->getValue('confirmations_required', $storeId, $asset)));
     }
 
-    public function getExpirySeconds(?int $storeId = null): int
+    public function getExpirySeconds(?int $storeId = null, string $asset = PaymentAsset::BTC): int
     {
-        $minutes = max(5, min(1440, (int) $this->getValue('payment_expiry_minutes', $storeId)));
+        $minutes = max(5, min(1440, (int) $this->getValue('payment_expiry_minutes', $storeId, $asset)));
 
         return $minutes * 60;
     }
 
-    public function isDebugEnabled(?int $storeId = null): bool
+    public function isDebugEnabled(?int $storeId = null, string $asset = PaymentAsset::BTC): bool
     {
-        return $this->getFlag('debug', $storeId);
+        return $this->getFlag('debug', $storeId, $asset);
     }
 
-    public function allowsLocalHttp(?int $storeId = null): bool
+    public function allowsLocalHttp(?int $storeId = null, string $asset = PaymentAsset::BTC): bool
     {
-        return $this->getFlag('allow_local_http', $storeId);
+        return $this->getFlag('allow_local_http', $storeId, $asset);
     }
 
-    public function assertReady(?int $storeId = null): void
+    public function assertReady(?int $storeId = null, string $asset = PaymentAsset::BTC): void
     {
-        $this->assertApiReady($storeId);
+        $this->assertApiReady($storeId, $asset);
 
-        if ($this->getWebhookSecret($storeId) === '') {
+        if ($this->getWebhookSecret($storeId, $asset) === '') {
             throw new LocalizedException(__('The Manatee webhook secret is not configured.'));
         }
     }
 
-    public function assertApiReady(?int $storeId = null): void
+    public function assertApiReady(?int $storeId = null, string $asset = PaymentAsset::BTC): void
     {
-        if ($this->getApiBaseUrl($storeId) === '' || $this->getApiKey($storeId) === '') {
+        if ($this->getApiBaseUrl($storeId, $asset) === '' || $this->getApiKey($storeId, $asset) === '') {
             throw new LocalizedException(__('The Manatee API configuration is incomplete.'));
         }
     }
 
-    private function getValue(string $field, ?int $storeId): string
+    private function getValue(string $field, ?int $storeId, string $asset = PaymentAsset::BTC): string
     {
         return (string) $this->scopeConfig->getValue(
-            self::XML_PREFIX . $field,
+            $this->xmlPrefix($asset) . $field,
             ScopeInterface::SCOPE_STORE,
             $storeId
         );
     }
 
-    private function getFlag(string $field, ?int $storeId): bool
+    private function getFlag(string $field, ?int $storeId, string $asset = PaymentAsset::BTC): bool
     {
         return $this->scopeConfig->isSetFlag(
-            self::XML_PREFIX . $field,
+            $this->xmlPrefix($asset) . $field,
             ScopeInterface::SCOPE_STORE,
             $storeId
         );
     }
 
-    private function getSecret(string $field, ?int $storeId): string
+    private function getSecret(string $field, ?int $storeId, string $asset = PaymentAsset::BTC): string
     {
-        $stored = trim($this->getValue($field, $storeId));
+        $stored = trim($this->getValue($field, $storeId, $asset));
         if ($stored === '') {
             return '';
         }
@@ -191,5 +201,10 @@ final class Config
             FILTER_VALIDATE_IP,
             FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE
         ) === false;
+    }
+
+    private function xmlPrefix(string $asset): string
+    {
+        return 'payment/' . PaymentAsset::methodCode($asset) . '/';
     }
 }

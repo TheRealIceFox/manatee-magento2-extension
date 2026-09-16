@@ -11,23 +11,23 @@ define([
         redirectAfterPlaceOrder: false,
 
         getCode: function () {
-            return 'manatee_bitcoin';
+            return this.item.method;
         },
 
         getTitle: function () {
-            return window.checkoutConfig.payment.manatee_bitcoin.title;
+            return window.checkoutConfig.payment[this.getCode()].title;
         },
 
         getDescription: function () {
-            return window.checkoutConfig.payment.manatee_bitcoin.description;
+            return window.checkoutConfig.payment[this.getCode()].description;
         },
 
         isTestMode: function () {
-            return window.checkoutConfig.payment.manatee_bitcoin.environment === 'test';
+            return ['test', 'stagenet'].indexOf(window.checkoutConfig.payment[this.getCode()].environment) !== -1;
         },
 
         afterPlaceOrder: function () {
-            window.location.replace(window.checkoutConfig.payment.manatee_bitcoin.instructionsUrl);
+            window.location.replace(window.checkoutConfig.payment[this.getCode()].instructionsUrl);
         }
     });
 });

@@ -8,6 +8,7 @@ use Manatee\BitcoinPayments\Model\Config;
 use Manatee\BitcoinPayments\Model\PaymentStateService;
 use Manatee\BitcoinPayments\Model\PaymentStatusTransition;
 use Manatee\BitcoinPayments\Model\PaymentStorage;
+use Manatee\BitcoinPayments\Model\PaymentAsset;
 use Manatee\BitcoinPayments\Model\WebhookException;
 use Manatee\BitcoinPayments\Model\WebhookValidator;
 use Magento\Framework\App\Action\HttpPostActionInterface;
@@ -45,10 +46,11 @@ class Index implements HttpPostActionInterface, CsrfAwareActionInterface
 
         try {
             $rawBody = (string) $this->request->getContent();
+            $untrustedAsset = $this->untrustedAsset($rawBody);
             $event = $this->validator->validate(
                 $this->headers(),
                 $rawBody,
-                $this->config->getWebhookSecret($storeId)
+                $this->config->getWebhookSecret($storeId, $untrustedAsset ?? PaymentAsset::BTC)
             );
         } catch (WebhookException $exception) {
             return $result->setHttpResponseCode($exception->getHttpStatus())->setData(['message' => $exception->getMessage()]);
@@ -87,15 +89,35 @@ class Index implements HttpPostActionInterface, CsrfAwareActionInterface
             }
 
             $order = $this->orderRepository->get((int) $mapping['order_id']);
-            if (!$order instanceof Order || $order->getPayment() === null || $order->getPayment()->getMethod() !== Config::METHOD_CODE) {
+            if (!$order instanceof Order || $order->getPayment() === null || !PaymentAsset::isMethodCode((string) $order->getPayment()->getMethod())) {
                 $this->storage->releaseEvent($eventId);
                 return $result->setHttpResponseCode(409)->setData(['message' => 'order payment mismatch']);
+            }
+
+            $storedAsset = isset($mapping['asset']) ? $this->validAsset((string) $mapping['asset']) : PaymentAsset::BTC;
+            $methodAsset = PaymentAsset::fromMethodCode((string) $order->getPayment()?->getMethod());
+            $eventAsset = isset($event['data']['asset']) && is_string($event['data']['asset'])
+                ? $this->validAsset($event['data']['asset'])
+                : null;
+            $storedNetwork = (string) ($mapping['network'] ?? '');
+            $eventNetwork = isset($event['data']['network']) && is_string($event['data']['network'])
+                ? $event['data']['network']
+                : '';
+            if ($storedAsset === null
+                || $storedAsset !== $methodAsset
+                || (isset($event['data']['asset']) && $eventAsset === null)
+                || ($eventAsset !== null && $eventAsset !== $storedAsset)
+                || ($storedAsset === PaymentAsset::XMR && $eventAsset === null)
+                || ($storedNetwork !== '' && $eventNetwork !== '' && $storedNetwork !== $eventNetwork)
+            ) {
+                $this->storage->releaseEvent($eventId);
+                return $result->setHttpResponseCode(409)->setData(['message' => 'asset or network mismatch']);
             }
 
             $nextStatus = str_replace('payment.', '', (string) $event['type']);
             if (!$this->statusTransition->canTransition((string) $mapping['status'], $nextStatus)) {
                 $this->storage->markEventProcessed($eventId);
-                if ($this->config->isDebugEnabled($storeId)) {
+                if ($this->config->isDebugEnabled($storeId, $storedAsset)) {
                     $this->logger->debug('Stale Manatee webhook ignored.', [
                         'event_id' => $eventId,
                         'payment_id' => $paymentId,
@@ -116,7 +138,7 @@ class Index implements HttpPostActionInterface, CsrfAwareActionInterface
                 isset($event['data']['confirmations']) ? (int) $event['data']['confirmations'] : null
             );
             $this->storage->markEventProcessed($eventId);
-            if ($this->config->isDebugEnabled($storeId)) {
+            if ($this->config->isDebugEnabled($storeId, $storedAsset)) {
                 $this->logger->debug('Manatee webhook processed.', [
                     'event_id' => $eventId,
                     'payment_id' => $paymentId,
@@ -155,5 +177,27 @@ class Index implements HttpPostActionInterface, CsrfAwareActionInterface
             'x-manatee-timestamp' => (string) $this->request->getHeader('X-Manatee-Timestamp'),
             'x-manatee-signature' => (string) $this->request->getHeader('X-Manatee-Signature'),
         ];
+    }
+
+    private function untrustedAsset(string $rawBody): ?string
+    {
+        try {
+            $payload = json_decode($rawBody, true, 512, JSON_THROW_ON_ERROR);
+        } catch (\JsonException) {
+            return null;
+        }
+
+        return is_array($payload) && is_array($payload['data'] ?? null) && is_string($payload['data']['asset'] ?? null)
+            ? $this->validAsset($payload['data']['asset'])
+            : null;
+    }
+
+    private function validAsset(string $asset): ?string
+    {
+        try {
+            return PaymentAsset::normalize($asset);
+        } catch (\InvalidArgumentException) {
+            return null;
+        }
     }
 }

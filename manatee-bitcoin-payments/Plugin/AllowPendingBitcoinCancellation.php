@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Manatee\BitcoinPayments\Plugin;
 
-use Manatee\BitcoinPayments\Model\Config;
 use Manatee\BitcoinPayments\Model\Payment\Bitcoin;
+use Manatee\BitcoinPayments\Model\PaymentAsset;
 use Magento\Sales\Model\Order;
 
 final class AllowPendingBitcoinCancellation
@@ -34,7 +34,7 @@ final class AllowPendingBitcoinCancellation
         }
 
         $payment = $order->getPayment();
-        if ($payment === null || $payment->getMethod() !== Config::METHOD_CODE) {
+        if ($payment === null || !PaymentAsset::isMethodCode((string) $payment->getMethod())) {
             return false;
         }
 

@@ -5,17 +5,12 @@ define([
     'use strict';
 
     var labels = {
-        pending: [$t('Waiting for payment'), $t('No matching Bitcoin transaction has been detected yet.')],
+        pending: [$t('Waiting for payment'), $t('No matching transaction has been detected yet.')],
         detected: [$t('Payment detected'), $t('The transaction was detected and is waiting for confirmations.')],
         confirmed: [$t('Payment confirmed'), $t('The order payment has been confirmed.')],
         expired: [$t('Payment expired'), $t('This payment request has expired.')],
         failed: [$t('Payment failed'), $t('The payment could not be completed.')],
         cancelled: [$t('Payment cancelled'), $t('This payment request was cancelled.')]
-    };
-
-    var cancelledAfterPaymentLabels = {
-        detected: [$t('Order cancelled after payment was detected'), $t('Your Bitcoin payment was detected, but this order was cancelled. Do not send another payment. Please contact the store; the payment must be reviewed manually and the store will advise you about a possible refund.')],
-        confirmed: [$t('Order cancelled after payment was confirmed'), $t('Your Bitcoin payment was confirmed, but this order was cancelled. Do not send another payment. The store must review this payment manually. Please contact the store about fulfilment or a possible refund.')]
     };
 
     var allowedCurrentStatuses = {
@@ -46,7 +41,12 @@ define([
             var status = response.status || 'pending';
             var cancelled = response.order_cancelled_after_payment === true
                 || (config.orderCancelledAfterPayment === true && ['detected', 'confirmed'].indexOf(status) !== -1);
-            var copy = cancelledAfterPaymentLabels[status];
+            var asset = config.assetLabel || $t('crypto');
+            var copy = status === 'detected'
+                ? [$t('Order cancelled after payment was detected'), $t('Your %1 payment was detected, but this order was cancelled. Do not send another payment. Please contact the store; the payment must be reviewed manually and the store will advise you about a possible refund.').replace('%1', asset)]
+                : status === 'confirmed'
+                    ? [$t('Order cancelled after payment was confirmed'), $t('Your %1 payment was confirmed, but this order was cancelled. Do not send another payment. The store must review this payment manually. Please contact the store about fulfilment or a possible refund.').replace('%1', asset)]
+                    : null;
 
             if (!cancelled || !copy) {
                 clearCancelledAfterPaymentNotice();

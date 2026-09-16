@@ -1,13 +1,12 @@
-# Manatee Bitcoin Payments for Magento 2
+# Manatee Crypto Payments for Magento 2
 
-Magento Open Source payment module for accepting non-custodial on-chain Bitcoin payments through the Manatee API.
+Magento Open Source payment module for accepting non-custodial on-chain Bitcoin (BTC), Bitcoin Cash (BCH), and Monero (XMR) payments through the Manatee API.
 
 ## Requirements
 
 - Magento Open Source 2.4.8
 - PHP 8.3 or 8.4
-- A network-scoped Manatee API key
-- The matching Manatee webhook secret
+- Per-method network-scoped Manatee API key and matching webhook secret
 
 ## Installation
 
@@ -20,8 +19,8 @@ bin/magento setup:upgrade
 bin/magento cache:flush
 ```
 
-Configure the module under **Stores > Configuration > Sales > Payment Methods > Manatee Bitcoin Payments**.
+Configure Bitcoin, Bitcoin Cash, and/or Monero under **Stores > Configuration > Sales > Payment Methods**. XMR has dedicated Stagenet/Mainnet credentials and defaults to Stagenet. Its exact piconero amount is represented by a Monero URI QR code; the module never converts XMR into Bitcoin units.
 
-The module never requests or stores wallet seed phrases or private keys. Signed timestamped webhooks update Magento orders, and invoices are created only after a confirmed payment event.
+The module never requests or stores wallet seed phrases or private keys. Signed timestamped webhooks update Magento orders idempotently, and invoices are created only after a confirmed payment event. A later detected or confirmed payment on a cancelled order remains visible for manual review.
 
 Full local-development and Docker instructions are provided in the repository-level README.

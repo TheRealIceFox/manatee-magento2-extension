@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Manatee\BitcoinPayments\Model;
 
 use Manatee\BitcoinPayments\Model\Payment\Bitcoin;
+use Manatee\BitcoinPayments\Model\PaymentAsset;
 use Magento\Payment\Model\InfoInterface;
 use Magento\Sales\Model\Order;
 use Psr\Log\LoggerInterface;
@@ -28,7 +29,8 @@ final class PaymentCancellation
         }
 
         try {
-            $this->apiClient->cancelPayment($paymentId, (int) $order->getStoreId());
+            $asset = PaymentAsset::fromMethodCode((string) $payment->getMethod());
+            $this->apiClient->cancelPayment($paymentId, (int) $order->getStoreId(), $asset);
             $payment->setAdditionalInformation(Bitcoin::INFO_STATUS, 'cancelled');
             $this->storage->updateStatus($paymentId, 'cancelled', null, null);
         } catch (\Throwable $exception) {

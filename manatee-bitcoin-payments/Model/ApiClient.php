@@ -20,40 +20,35 @@ final class ApiClient
     ) {
     }
 
-    public function createPayment(array $payload, string $idempotencyKey, int $storeId): array
+    public function createPayment(array $payload, string $idempotencyKey, int $storeId, string $asset = PaymentAsset::BTC): array
     {
+        $asset = PaymentAsset::normalize($asset);
         $data = $this->request(
             'POST',
-            '/v1/btc/payments',
+            '/v1/' . $asset . '/payments',
             $storeId,
             $payload,
-            ['Idempotency-Key' => $idempotencyKey]
+            ['Idempotency-Key' => $idempotencyKey],
+            $asset,
         );
 
-        if (empty($data['id'])
-            || !is_string($data['id'])
-            || strlen($data['id']) > 64
-            || empty($data['address'])
-            || !is_string($data['address'])
-            || strlen($data['address']) > 128
-            || !isset($data['amount_sats'])
-            || !is_numeric($data['amount_sats'])
-            || (int) $data['amount_sats'] <= 0
-        ) {
-            throw new RuntimeException('Manatee API response did not include required payment fields.');
-        }
-
-        return $data;
+        return PaymentResponseValidator::validate(
+            $data,
+            $asset,
+            $asset === PaymentAsset::XMR ? $this->config->getEnvironment($storeId, $asset) : null,
+        );
     }
 
-    public function getPayment(string $paymentId, int $storeId): array
+    public function getPayment(string $paymentId, int $storeId, string $asset = PaymentAsset::BTC): array
     {
-        return $this->request('GET', '/v1/btc/payments/' . rawurlencode($paymentId), $storeId);
+        $asset = PaymentAsset::normalize($asset);
+        return $this->request('GET', '/v1/' . $asset . '/payments/' . rawurlencode($paymentId), $storeId, null, [], $asset);
     }
 
-    public function cancelPayment(string $paymentId, int $storeId): array
+    public function cancelPayment(string $paymentId, int $storeId, string $asset = PaymentAsset::BTC): array
     {
-        return $this->request('POST', '/v1/btc/payments/' . rawurlencode($paymentId) . '/cancel', $storeId, []);
+        $asset = PaymentAsset::normalize($asset);
+        return $this->request('POST', '/v1/' . $asset . '/payments/' . rawurlencode($paymentId) . '/cancel', $storeId, [], [], $asset);
     }
 
     public function testConnection(int $storeId): void
@@ -66,11 +61,13 @@ final class ApiClient
         string $path,
         int $storeId,
         ?array $payload = null,
-        array $extraHeaders = []
+        array $extraHeaders = [],
+        string $asset = PaymentAsset::BTC,
     ): array {
-        $this->config->assertApiReady($storeId);
-        $baseUrl = $this->config->getApiBaseUrl($storeId);
-        $apiKey = $this->config->getApiKey($storeId);
+        $asset = PaymentAsset::normalize($asset);
+        $this->config->assertApiReady($storeId, $asset);
+        $baseUrl = $this->config->getApiBaseUrl($storeId, $asset);
+        $apiKey = $this->config->getApiKey($storeId, $asset);
         $client = $this->curlFactory->create();
         $client->setTimeout(20);
         $client->addHeader('Authorization', 'Bearer ' . $apiKey);
@@ -118,7 +115,7 @@ final class ApiClient
             throw new RuntimeException('Manatee API returned invalid JSON.');
         }
 
-        if ($this->config->isDebugEnabled($storeId)) {
+        if ($this->config->isDebugEnabled($storeId, $asset)) {
             $this->logger->debug('Manatee API request succeeded.', [
                 'endpoint_path' => $path,
                 'status_code' => $status,

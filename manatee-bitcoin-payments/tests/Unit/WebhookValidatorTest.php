@@ -29,6 +29,30 @@ final class WebhookValidatorTest extends TestCase
         self::assertSame('pay_123', $event['data']['payment_id']);
     }
 
+    public function testPreservesSignedXmrWebhookFields(): void
+    {
+        $body = json_encode([
+            'type' => 'payment.confirmed',
+            'data' => [
+                'payment_id' => 'pay_xmr_1',
+                'asset' => 'xmr',
+                'network' => 'stagenet',
+                'amount_atomic' => '9007199254740993',
+                'received_atomic' => '9007199254740993',
+                'atomic_unit' => 'piconero',
+                'confirmations' => 12,
+                'required_confirmations' => 10,
+                'txid' => 'xmr_tx_1',
+            ],
+        ], JSON_THROW_ON_ERROR);
+
+        $event = (new WebhookValidator())->validate($this->headers($body), $body, self::SECRET, self::NOW);
+
+        self::assertSame('xmr', $event['data']['asset']);
+        self::assertSame('9007199254740993', $event['data']['amount_atomic']);
+        self::assertSame('piconero', $event['data']['atomic_unit']);
+    }
+
     public function testIgnoresUnknownButAuthenticEvent(): void
     {
         $body = json_encode(['type' => 'payment.future', 'data' => []], JSON_THROW_ON_ERROR);
