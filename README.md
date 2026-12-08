@@ -1,5 +1,10 @@
 # Manatee Crypto Payments for Magento 2
 
+[![Tests](https://github.com/TheRealIceFox/manatee-magento2-extension/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/TheRealIceFox/manatee-magento2-extension/actions/workflows/tests.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue?style=flat-square)](LICENSE)
+[![PHP: 8.3 or 8.4](https://img.shields.io/badge/PHP-8.3%20%7C%208.4-777BB4?style=flat-square&logo=php&logoColor=white)](manatee-bitcoin-payments/composer.json)
+[![Magento Open Source: 2.4.8](https://img.shields.io/badge/Magento%20Open%20Source-2.4.8-EE672F?style=flat-square&logo=magento&logoColor=white)](#compatibility)
+
 This directory contains a Magento Open Source payment extension for Bitcoin (BTC), Bitcoin Cash (BCH), and Monero (XMR) through the Manatee Payment API, plus a reproducible local Docker environment.
 
 ## Compatibility
@@ -173,6 +178,15 @@ The unit suite covers asset routing and scope validation, exact XMR atomic value
 Multi-node Magento installations must use a shared lock backend for webhook
 processing so concurrent events for one payment are serialized across nodes.
 Pull requests run the unit suite, PHP syntax checks, and Composer metadata validation
-on PHP 8.3 and 8.4. Before a public release, complete a Docker checkout and webhook
-smoke test for BTC, BCH, and XMR with both Test and Live configuration using
-non-production funds or a disposable shop.
+on PHP 8.3 and 8.4, plus a Gitleaks scan of Git history and publishable source.
+The scanner excludes the ignored local `.env` file. On Linux x86_64, run the same
+scan locally with:
+
+```sh
+sh tools/install-gitleaks.sh /tmp/manatee-gitleaks
+GITLEAKS=/tmp/manatee-gitleaks/gitleaks python3 tools/scan-secrets.py
+```
+
+Before a public release, complete a Docker checkout and webhook smoke test for
+BTC, BCH, and XMR in the applicable test networks. Verify production credentials
+and webhooks separately in a controlled shop before accepting live payments.
