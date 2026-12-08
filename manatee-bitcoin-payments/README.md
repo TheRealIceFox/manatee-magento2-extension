@@ -10,7 +10,9 @@ Magento Open Source payment module for accepting non-custodial on-chain Bitcoin 
 
 ## Installation
 
-Install this directory as the Composer package `manatee/magento2-bitcoin-payments`, or place it in `app/code/Manatee/BitcoinPayments`. For an application-code installation, add the QR dependency to the Magento project:
+Place this directory in `app/code/Manatee/BitcoinPayments`. The Composer package
+`manatee/magento2-bitcoin-payments` is not yet published. For an application-code
+installation, add the QR dependency to the Magento project:
 
 ```sh
 composer require chillerlan/php-qrcode:^5.0
@@ -27,4 +29,4 @@ local XMR development.
 
 The module never requests or stores wallet seed phrases or private keys. Signed timestamped webhooks update Magento orders idempotently, and invoices are created only after a confirmed payment event. A later detected or confirmed payment on a cancelled order remains visible for manual review.
 
-Full local-development and Docker instructions are provided in the repository-level README.
+See the repository-level README for storefront behavior and configuration.
