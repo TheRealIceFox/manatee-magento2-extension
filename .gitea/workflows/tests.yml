@@ -31,4 +31,4 @@ jobs:
         run: composer global exec -- phpunit -c manatee-bitcoin-payments/phpunit.xml.dist
 
       - name: Validate Docker Compose
-        run: docker compose config --quiet
+        run: MAGENTO_DB_PASSWORD=example MAGENTO_DB_ROOT_PASSWORD=example MAGENTO_ADMIN_PASSWORD=Example12345 docker compose --env-file .env.example config --quiet
