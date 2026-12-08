@@ -12,10 +12,10 @@ services:
     environment:
       MYSQL_DATABASE: magento
       MYSQL_USER: magento
-      MYSQL_PASSWORD: magento
-      MYSQL_ROOT_PASSWORD: magento
+      MYSQL_PASSWORD: ${MAGENTO_DB_PASSWORD:?Set MAGENTO_DB_PASSWORD in .env}
+      MYSQL_ROOT_PASSWORD: ${MAGENTO_DB_ROOT_PASSWORD:?Set MAGENTO_DB_ROOT_PASSWORD in .env}
     ports:
-      - "3310:3306"
+      - "127.0.0.1:3310:3306"
     volumes:
       - magento_db:/var/lib/mysql
     healthcheck:
@@ -33,7 +33,7 @@ services:
       cluster.routing.allocation.disk.threshold_enabled: "false"
       OPENSEARCH_JAVA_OPTS: -Xms768m -Xmx768m
     ports:
-      - "9210:9200"
+      - "127.0.0.1:9210:9200"
     volumes:
       - magento_opensearch:/usr/share/opensearch/data
     healthcheck:
@@ -60,7 +60,8 @@ services:
       MAGENTO_BASE_URL: ${MAGENTO_BASE_URL:-http://localhost:8383/}
       MAGENTO_BACKEND_FRONTNAME: ${MAGENTO_BACKEND_FRONTNAME:-admin}
       MAGENTO_ADMIN_USER: ${MAGENTO_ADMIN_USER:-admin}
-      MAGENTO_ADMIN_PASSWORD: ${MAGENTO_ADMIN_PASSWORD:-Admin12345!}
+      MAGENTO_ADMIN_PASSWORD: ${MAGENTO_ADMIN_PASSWORD:?Set MAGENTO_ADMIN_PASSWORD in .env}
+      MAGENTO_DB_PASSWORD: ${MAGENTO_DB_PASSWORD:?Set MAGENTO_DB_PASSWORD in .env}
       MAGENTO_ADMIN_EMAIL: ${MAGENTO_ADMIN_EMAIL:-admin@example.test}
       MAGENTO_ADMIN_FIRSTNAME: ${MAGENTO_ADMIN_FIRSTNAME:-Local}
       MAGENTO_ADMIN_LASTNAME: ${MAGENTO_ADMIN_LASTNAME:-Admin}
@@ -92,7 +93,7 @@ services:
     depends_on:
       - phpfpm
     ports:
-      - "8383:8000"
+      - "127.0.0.1:8383:8000"
     volumes:
       - magento_app:/var/www/html
       - magento_sock:/sock

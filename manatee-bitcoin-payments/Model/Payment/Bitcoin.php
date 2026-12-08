@@ -10,6 +10,7 @@ use Manatee\BitcoinPayments\Model\ApiException;
 use Manatee\BitcoinPayments\Model\Config;
 use Manatee\BitcoinPayments\Model\PaymentAsset;
 use Manatee\BitcoinPayments\Model\PaymentCancellation;
+use Manatee\BitcoinPayments\Model\XmrReadiness;
 use Magento\Directory\Helper\Data as DirectoryHelper;
 use Magento\Framework\Api\AttributeValueFactory;
 use Magento\Framework\Api\ExtensionAttributesFactory;
@@ -61,6 +62,7 @@ class Bitcoin extends AbstractMethod
         private readonly ApiClient $apiClient,
         private readonly Config $manateeConfig,
         private readonly PaymentCancellation $paymentCancellation,
+        private readonly XmrReadiness $xmrReadiness,
         private readonly UrlInterface $urlBuilder,
         private readonly LoggerInterface $manateeLogger,
         ?\Magento\Framework\Model\ResourceModel\AbstractResource $resource = null,
@@ -176,7 +178,11 @@ class Bitcoin extends AbstractMethod
 
         try {
             $storeId = $quote !== null ? (int) $quote->getStoreId() : null;
-            $this->manateeConfig->assertReady($storeId, PaymentAsset::fromMethodCode((string) $this->getCode()));
+            $asset = PaymentAsset::fromMethodCode((string) $this->getCode());
+            $this->manateeConfig->assertReady($storeId, $asset);
+            if ($asset === PaymentAsset::XMR && !$this->xmrReadiness->isReady($storeId)) {
+                return false;
+            }
             return true;
         } catch (\Throwable) {
             return false;

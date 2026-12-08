@@ -1,0 +1,23 @@
+<?php
+/** @var \Manatee\BitcoinPayments\Block\Adminhtml\System\Config\UsageOverview $block */
+$usage = $block->getUsageSummary();
+?>
+<?php if ($usage === null): ?>
+    <span><?= $block->escapeHtml(__('Save a valid API configuration and test the connection to display account usage.')) ?></span>
+<?php else: ?>
+    <div>
+        <?php if ($usage['capacity_exhausted']): ?>
+            <div class="message warning">
+                <?= $block->escapeHtml(__('No active webhook capacity remains for this environment. New payments may be rejected until a pending payment is completed, cancelled, or expires.')) ?>
+            </div>
+        <?php endif; ?>
+        <strong><?= $block->escapeHtml(__('Plan: %1', $usage['plan'])) ?></strong><br>
+        <?= $block->escapeHtml(__('Mainnet confirmed payments: %1 of %2 used (%3 remaining)', $usage['confirmed'], $usage['monthly_limit'], $usage['remaining'])) ?>
+        <br><?= $block->escapeHtml($usage['max_active'] === null
+            ? __('Active webhook monitors: %1 (unlimited)', $usage['active_total'])
+            : __('Active webhook monitors: %1 of %2', $usage['active_total'], $usage['max_active'])) ?>
+        <?php foreach ($usage['networks'] as $network => $active): ?>
+            <br><?= $block->escapeHtml(__('%1: %2 active', ucfirst($network), $active)) ?>
+        <?php endforeach; ?>
+    </div>
+<?php endif; ?>

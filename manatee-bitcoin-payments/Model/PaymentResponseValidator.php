@@ -13,9 +13,16 @@ final class PaymentResponseValidator
     {
         $asset = PaymentAsset::normalize($asset);
         $amountField = $asset === PaymentAsset::XMR ? 'amount_atomic' : 'amount_sats';
-        $validAmount = $asset === PaymentAsset::XMR
-            ? isset($data[$amountField]) && is_string($data[$amountField]) && preg_match('/^[1-9][0-9]*$/', $data[$amountField]) === 1
-            : isset($data[$amountField]) && is_numeric($data[$amountField]) && (int) $data[$amountField] > 0;
+        $amount = $data[$amountField] ?? null;
+        $validAmount = (is_int($amount) || is_string($amount))
+            && preg_match('/^[1-9][0-9]*$/D', (string) $amount) === 1
+            && ($asset !== PaymentAsset::XMR || is_string($amount));
+        $maximum = $asset === PaymentAsset::XMR ? '18446744073709551615' : (string) PHP_INT_MAX;
+        if ($validAmount) {
+            $digits = (string) $amount;
+            $validAmount = strlen($digits) < strlen($maximum)
+                || (strlen($digits) === strlen($maximum) && strcmp($digits, $maximum) <= 0);
+        }
 
         if (empty($data['id']) || !is_string($data['id']) || strlen($data['id']) > 64
             || empty($data['address']) || !is_string($data['address']) || strlen($data['address']) > 128
@@ -28,6 +35,9 @@ final class PaymentResponseValidator
             && (($data['asset'] ?? null) !== $asset || !is_string($data['network'] ?? null))
         ) {
             throw new RuntimeException('Manatee API response did not include the requested asset scope.');
+        }
+        if (isset($data['asset']) && $data['asset'] !== $asset) {
+            throw new RuntimeException('Manatee API response asset does not match the requested asset.');
         }
 
         if ($asset === PaymentAsset::XMR

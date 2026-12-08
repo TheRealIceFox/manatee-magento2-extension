@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Manatee\BitcoinPayments\Controller\Adminhtml\Config;
 
 use Manatee\BitcoinPayments\Model\ApiClient;
+use Manatee\BitcoinPayments\Model\PaymentAsset;
 use Magento\Backend\App\Action;
 use Magento\Framework\Controller\Result\Json;
 use Magento\Framework\Controller\Result\JsonFactory;
@@ -30,7 +31,8 @@ class TestConnection extends Action
         $result = $this->jsonFactory->create();
         try {
             $storeId = $this->resolveStoreId();
-            $this->apiClient->testConnection($storeId);
+            $asset = PaymentAsset::normalize((string) $this->getRequest()->getParam('asset', ''));
+            $this->apiClient->testConnection($storeId, $asset);
             return $result->setData(['success' => true, 'message' => (string) __('The Manatee API connection succeeded.')]);
         } catch (\Throwable $exception) {
             $this->logger->error('Manatee API connection test failed.', [

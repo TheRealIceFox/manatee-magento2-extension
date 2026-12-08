@@ -6,6 +6,7 @@ namespace Manatee\BitcoinPayments\Model;
 
 use DateTimeImmutable;
 use Magento\Framework\App\ResourceConnection;
+use RuntimeException;
 
 final class PaymentStorage
 {
@@ -20,11 +21,17 @@ final class PaymentStorage
 
     public function saveIntent(int $orderId, int $storeId, array $intent, string $environment): void
     {
+        $paymentId = (string) $intent['id'];
+        $existing = $this->getByOrderId($orderId);
+        if ($existing !== null) {
+            $this->assertSamePayment($existing, $paymentId);
+            return;
+        }
+
         $connection = $this->resource->getConnection();
-        $connection->insertOnDuplicate(
-            $this->resource->getTableName(self::PAYMENT_TABLE),
-            [
-                'payment_id' => (string) $intent['id'],
+        try {
+            $connection->insert($this->resource->getTableName(self::PAYMENT_TABLE), [
+                'payment_id' => $paymentId,
                 'order_id' => $orderId,
                 'store_id' => $storeId,
                 'status' => (string) ($intent['status'] ?? 'pending'),
@@ -38,9 +45,14 @@ final class PaymentStorage
                 'fiat_currency' => isset($intent['fiat_currency']) ? (string) $intent['fiat_currency'] : null,
                 'environment' => $environment,
                 'expires_at' => $this->databaseDate($intent['expires_at'] ?? null),
-            ],
-            ['status', 'asset', 'network', 'address', 'amount_sats', 'amount_atomic', 'atomic_unit', 'fiat_amount', 'fiat_currency', 'environment', 'expires_at']
-        );
+            ]);
+        } catch (\Throwable $exception) {
+            $existing = $this->getByOrderId($orderId);
+            if ($existing === null) {
+                throw $exception;
+            }
+            $this->assertSamePayment($existing, $paymentId);
+        }
     }
 
     public function getByOrderId(int $orderId): ?array
@@ -152,6 +164,13 @@ final class PaymentStorage
         );
 
         return is_array($row) && $row !== [] ? $row : null;
+    }
+
+    private function assertSamePayment(array $existing, string $paymentId): void
+    {
+        if (!hash_equals((string) $existing['payment_id'], $paymentId)) {
+            throw new RuntimeException('A different Manatee payment is already bound to this order.');
+        }
     }
 
     private function databaseDate(mixed $value): ?string

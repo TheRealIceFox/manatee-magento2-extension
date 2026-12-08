@@ -51,9 +51,21 @@ final class ApiClient
         return $this->request('POST', '/v1/' . $asset . '/payments/' . rawurlencode($paymentId) . '/cancel', $storeId, [], [], $asset);
     }
 
-    public function testConnection(int $storeId): void
+    public function testConnection(int $storeId, string $asset = PaymentAsset::BTC): void
     {
-        $this->request('GET', '/v1/usage', $storeId);
+        $this->getUsage($storeId, $asset);
+    }
+
+    public function getUsage(int $storeId, string $asset = PaymentAsset::BTC): array
+    {
+        return $this->request('GET', '/v1/usage', $storeId, null, [], $asset);
+    }
+
+    public function getXmrReceiveWalletStatus(int $storeId): array
+    {
+        return XmrWalletStatus::validate(
+            $this->request('GET', '/v1/xmr/receive-wallet-status', $storeId, null, [], PaymentAsset::XMR)
+        );
     }
 
     private function request(
@@ -70,6 +82,7 @@ final class ApiClient
         $apiKey = $this->config->getApiKey($storeId, $asset);
         $client = $this->curlFactory->create();
         $client->setTimeout(20);
+        $client->setOption(CURLOPT_FOLLOWLOCATION, false);
         $client->addHeader('Authorization', 'Bearer ' . $apiKey);
         $client->addHeader('Accept', 'application/json');
         foreach ($extraHeaders as $name => $value) {

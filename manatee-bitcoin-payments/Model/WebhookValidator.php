@@ -43,6 +43,9 @@ final class WebhookValidator
         if ($eventId === '' || $type === '' || strlen($eventId) > 128 || strlen($type) > 64) {
             throw new WebhookException('missing event headers', 400);
         }
+        if (isset($event['type']) && (!is_string($event['type']) || $event['type'] !== $type)) {
+            throw new WebhookException('event type mismatch', 400);
+        }
 
         if (!in_array($type, self::ALLOWED_TYPES, true)) {
             return ['ignored' => true, 'event_id' => $eventId, 'type' => $type, 'data' => []];
@@ -55,6 +58,10 @@ final class WebhookValidator
             || strlen($data['payment_id']) > 64
         ) {
             throw new WebhookException('missing payment data', 400);
+        }
+        $status = substr($type, strlen('payment.'));
+        if (isset($data['status']) && $data['status'] !== $status) {
+            throw new WebhookException('payment status mismatch', 400);
         }
 
         return [

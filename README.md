@@ -10,6 +10,9 @@ This directory contains a Magento Open Source payment extension for Bitcoin (BTC
 - OpenSearch 2 or 3, depending on the selected Magento 2.4.8 patch release
 
 The included development stack defaults to Magento Open Source 2.4.8-p4, PHP 8.4, MariaDB 11.4, and OpenSearch 3.
+PHP 8.4 is the newest supported PHP version for Magento 2.4.8. PHP 8.5 requires
+Magento 2.4.9 and a separate compatibility test of this extension; the Composer
+constraint intentionally does not claim that support yet.
 
 ## Checkout Flow
 
@@ -59,6 +62,13 @@ Open **Stores > Configuration > Sales > Payment Methods** and configure each req
 - Debug logging
 
 BTC and BCH use their own per-method test/live credentials. XMR has independent encrypted API and webhook credentials and defaults to Stagenet; Mainnet requires explicit selection and matching production credentials. Save the configuration before using **Test saved API configuration**. API keys and webhook secrets use Magento's encrypted configuration backend.
+XMR Regtest is available for a locally scoped API credential; it is not a
+production network.
+XMR is shown at checkout only while its API-key-scoped receive wallet is configured,
+synchronized, and on the selected network. Magento caches this readiness for one minute.
+Each payment method shows account usage and active webhook capacity for its saved
+API key in the Magento settings. The read-only connection test also uses the
+selected method's credentials.
 
 Default webhook endpoint for store ID `1`:
 
@@ -83,7 +93,8 @@ Magento Open Source packages are downloaded from `repo.magento.com`. Create free
 cp .env.example .env
 ```
 
-Set `MAGENTO_PUBLIC_KEY` and `MAGENTO_PRIVATE_KEY` in `.env`, then start the stack:
+Set `MAGENTO_PUBLIC_KEY`, `MAGENTO_PRIVATE_KEY`, `MAGENTO_DB_PASSWORD`,
+`MAGENTO_DB_ROOT_PASSWORD`, and `MAGENTO_ADMIN_PASSWORD` in `.env`, then start the stack:
 
 ```sh
 docker compose up -d
@@ -104,7 +115,7 @@ Admin:
 http://localhost:8383/admin
 ```
 
-Default local credentials are configured in `.env.example` and should never be reused outside local development. The setup creates a €50 product named `Handmade Ceramic Pour-Over Set` for checkout testing. The product is assigned to the `Bitcoin Test Products` category, which is available from the storefront navigation at:
+Choose unique local credentials; `.env` is ignored by Git. The setup creates a €50 product named `Handmade Ceramic Pour-Over Set` for checkout testing. The product is assigned to the `Bitcoin Test Products` category, which is available from the storefront navigation at:
 
 ```text
 http://localhost:8383/manatee-test-products.html
@@ -124,6 +135,10 @@ http://localhost:8383/manatee/webhook/index/store/1
 ```
 
 The API must explicitly allow local webhook URLs in this development scenario. Never enable local HTTP or private webhook targets in production.
+The Docker ports bind to localhost. Local HTTP is only accepted for Test,
+Stagenet, or Regtest mode and
+the explicit local hosts `localhost`, `127.0.0.1`, `::1`, and
+`host.docker.internal`.
 
 Stop the environment without deleting data:
 
@@ -155,3 +170,9 @@ vendor/bin/phpunit -c app/code/Manatee/BitcoinPayments/phpunit.xml.dist
 ```
 
 The unit suite covers asset routing and scope validation, exact XMR atomic values, signed XMR webhooks, webhook authentication, idempotent status transitions, and structured plan-capacity errors. Full checkout, invoice, webhook, and cancellation behavior should additionally be exercised in the included Magento Docker shop.
+Multi-node Magento installations must use a shared lock backend for webhook
+processing so concurrent events for one payment are serialized across nodes.
+Pull requests run the unit suite, PHP syntax checks, and Composer metadata validation
+on PHP 8.3 and 8.4. Before a public release, complete a Docker checkout and webhook
+smoke test for BTC, BCH, and XMR with both Test and Live configuration using
+non-production funds or a disposable shop.

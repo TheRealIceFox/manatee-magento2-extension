@@ -10,6 +10,7 @@ use Manatee\BitcoinPayments\Model\PaymentStatusTransition;
 use Manatee\BitcoinPayments\Model\PaymentStorage;
 use Manatee\BitcoinPayments\Model\PaymentAsset;
 use Manatee\BitcoinPayments\Model\WebhookException;
+use Manatee\BitcoinPayments\Model\WebhookScope;
 use Manatee\BitcoinPayments\Model\WebhookValidator;
 use Magento\Framework\App\Action\HttpPostActionInterface;
 use Magento\Framework\App\CsrfAwareActionInterface;
@@ -17,6 +18,7 @@ use Magento\Framework\App\RequestInterface;
 use Magento\Framework\App\Request\InvalidRequestException;
 use Magento\Framework\Controller\Result\Json;
 use Magento\Framework\Controller\Result\JsonFactory;
+use Magento\Framework\Lock\LockManagerInterface;
 use Magento\Sales\Api\OrderRepositoryInterface;
 use Magento\Sales\Model\Order;
 use Psr\Log\LoggerInterface;
@@ -32,6 +34,7 @@ class Index implements HttpPostActionInterface, CsrfAwareActionInterface
         private readonly OrderRepositoryInterface $orderRepository,
         private readonly PaymentStateService $stateService,
         private readonly PaymentStatusTransition $statusTransition,
+        private readonly LockManagerInterface $lockManager,
         private readonly LoggerInterface $logger
     ) {
     }
@@ -63,6 +66,30 @@ class Index implements HttpPostActionInterface, CsrfAwareActionInterface
             return $result->setData(['message' => 'ignored']);
         }
 
+        $paymentId = (string) $event['data']['payment_id'];
+        $lockName = 'manatee_payment_' . substr(hash('sha256', $paymentId), 0, 32);
+        try {
+            if (!$this->lockManager->lock($lockName, 0)) {
+                return $result->setHttpResponseCode(503)->setData(['message' => 'payment update is busy']);
+            }
+        } catch (\Throwable $exception) {
+            $this->logger->error('Manatee webhook payment lock failed.', ['exception_class' => $exception::class]);
+            return $result->setHttpResponseCode(503)->setData(['message' => 'payment update is busy']);
+        }
+
+        try {
+            return $this->processEvent($result, $event, $storeId);
+        } finally {
+            try {
+                $this->lockManager->unlock($lockName);
+            } catch (\Throwable $exception) {
+                $this->logger->error('Manatee webhook payment unlock failed.', ['exception_class' => $exception::class]);
+            }
+        }
+    }
+
+    private function processEvent(Json $result, array $event, int $storeId): Json
+    {
         $eventId = (string) $event['event_id'];
         $paymentId = (string) $event['data']['payment_id'];
         try {
@@ -94,22 +121,9 @@ class Index implements HttpPostActionInterface, CsrfAwareActionInterface
                 return $result->setHttpResponseCode(409)->setData(['message' => 'order payment mismatch']);
             }
 
-            $storedAsset = isset($mapping['asset']) ? $this->validAsset((string) $mapping['asset']) : PaymentAsset::BTC;
-            $methodAsset = PaymentAsset::fromMethodCode((string) $order->getPayment()?->getMethod());
-            $eventAsset = isset($event['data']['asset']) && is_string($event['data']['asset'])
-                ? $this->validAsset($event['data']['asset'])
-                : null;
-            $storedNetwork = (string) ($mapping['network'] ?? '');
-            $eventNetwork = isset($event['data']['network']) && is_string($event['data']['network'])
-                ? $event['data']['network']
-                : '';
-            if ($storedAsset === null
-                || $storedAsset !== $methodAsset
-                || (isset($event['data']['asset']) && $eventAsset === null)
-                || ($eventAsset !== null && $eventAsset !== $storedAsset)
-                || ($storedAsset === PaymentAsset::XMR && $eventAsset === null)
-                || ($storedNetwork !== '' && $eventNetwork !== '' && $storedNetwork !== $eventNetwork)
-            ) {
+            try {
+                $storedAsset = WebhookScope::assetForOrder($mapping, (string) $order->getPayment()?->getMethod(), $event['data']);
+            } catch (\RuntimeException) {
                 $this->storage->releaseEvent($eventId);
                 return $result->setHttpResponseCode(409)->setData(['message' => 'asset or network mismatch']);
             }

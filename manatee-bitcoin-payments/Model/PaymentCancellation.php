@@ -27,6 +27,12 @@ final class PaymentCancellation
         if ($paymentId === '' || !$order instanceof Order || in_array($status, ['expired', 'failed', 'cancelled'], true)) {
             return;
         }
+        if (in_array($status, ['detected', 'confirmed'], true)) {
+            $order->addCommentToStatusHistory(
+                (string) __('The Manatee payment is already in progress. Review the cancelled order and payment manually.')
+            );
+            return;
+        }
 
         try {
             $asset = PaymentAsset::fromMethodCode((string) $payment->getMethod());
@@ -39,6 +45,9 @@ final class PaymentCancellation
                 'payment_id' => $paymentId,
                 'exception_class' => $exception::class,
             ]);
+            $order->addCommentToStatusHistory(
+                (string) __('The Manatee payment could not be cancelled automatically. Review it in the Manatee dashboard.')
+            );
         }
     }
 }

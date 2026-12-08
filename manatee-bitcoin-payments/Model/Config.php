@@ -41,7 +41,8 @@ final class Config
     {
         $asset = PaymentAsset::normalize($asset);
         if ($asset === PaymentAsset::XMR) {
-            return $this->getValue('environment', $storeId, $asset) === 'mainnet' ? 'mainnet' : 'stagenet';
+            $environment = $this->getValue('environment', $storeId, $asset);
+            return in_array($environment, ['mainnet', 'regtest'], true) ? $environment : 'stagenet';
         }
 
         return $this->getValue('environment', $storeId, $asset) === 'live' ? 'live' : 'test';
@@ -50,7 +51,7 @@ final class Config
     public function getApiBaseUrl(?int $storeId = null, string $asset = PaymentAsset::BTC): string
     {
         $asset = PaymentAsset::normalize($asset);
-        return $this->normalizeUrl($this->getValue('api_base_url', $storeId, $asset), $asset === PaymentAsset::XMR ? false : $this->allowsLocalHttp($storeId, $asset));
+        return $this->normalizeUrl($this->getValue('api_base_url', $storeId, $asset), $this->allowsLocalHttp($storeId, $asset));
     }
 
     public function getApiKey(?int $storeId = null, string $asset = PaymentAsset::BTC): string
@@ -68,7 +69,7 @@ final class Config
         $asset = PaymentAsset::normalize($asset);
         $override = trim($this->getValue('webhook_url_override', $storeId, $asset));
         if ($override !== '') {
-            return $this->normalizeUrl($override, $asset === PaymentAsset::XMR ? false : $this->allowsLocalHttp($storeId, $asset));
+            return $this->normalizeUrl($override, $this->allowsLocalHttp($storeId, $asset));
         }
 
         $store = $this->storeManager->getStore($storeId);
@@ -76,7 +77,7 @@ final class Config
 
         return $this->normalizeUrl(
             $baseUrl . '/manatee/webhook/index/store/' . $storeId,
-            $asset === PaymentAsset::XMR ? false : $this->allowsLocalHttp($storeId, $asset)
+            $this->allowsLocalHttp($storeId, $asset)
         );
     }
 
@@ -104,7 +105,8 @@ final class Config
 
     public function allowsLocalHttp(?int $storeId = null, string $asset = PaymentAsset::BTC): bool
     {
-        return $this->getFlag('allow_local_http', $storeId, $asset);
+        return $this->getFlag('allow_local_http', $storeId, $asset)
+            && in_array($this->getEnvironment($storeId, $asset), ['test', 'stagenet', 'regtest'], true);
     }
 
     public function assertReady(?int $storeId = null, string $asset = PaymentAsset::BTC): void
@@ -150,9 +152,9 @@ final class Config
 
         try {
             $decrypted = $this->encryptor->decrypt($stored);
-            return is_string($decrypted) && $decrypted !== '' ? trim($decrypted) : $stored;
+            return is_string($decrypted) ? trim($decrypted) : '';
         } catch (\Throwable) {
-            return $stored;
+            return '';
         }
     }
 
@@ -188,19 +190,7 @@ final class Config
 
     private function isLocalHost(string $host): bool
     {
-        if (in_array($host, ['localhost', '127.0.0.1', '::1', 'host.docker.internal'], true)) {
-            return true;
-        }
-
-        if (filter_var($host, FILTER_VALIDATE_IP) === false) {
-            return str_ends_with($host, '.localhost') || str_ends_with($host, '.test');
-        }
-
-        return filter_var(
-            $host,
-            FILTER_VALIDATE_IP,
-            FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE
-        ) === false;
+        return in_array($host, ['localhost', '127.0.0.1', '::1', 'host.docker.internal'], true);
     }
 
     private function xmlPrefix(string $asset): string

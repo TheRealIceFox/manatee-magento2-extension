@@ -64,6 +64,24 @@ final class WebhookValidatorTest extends TestCase
         self::assertTrue($event['ignored']);
     }
 
+    public function testRejectsSignedHeaderAndBodyTypeMismatch(): void
+    {
+        $body = '{"type":"payment.failed","data":{"payment_id":"pay_123"}}';
+        $this->expectException(WebhookException::class);
+        $this->expectExceptionMessage('event type mismatch');
+
+        (new WebhookValidator())->validate($this->headers($body), $body, self::SECRET, self::NOW);
+    }
+
+    public function testRejectsStatusThatDisagreesWithEventType(): void
+    {
+        $body = '{"type":"payment.confirmed","data":{"payment_id":"pay_123","status":"pending"}}';
+        $this->expectException(WebhookException::class);
+        $this->expectExceptionMessage('payment status mismatch');
+
+        (new WebhookValidator())->validate($this->headers($body), $body, self::SECRET, self::NOW);
+    }
+
     #[DataProvider('invalidWebhookProvider')]
     public function testRejectsInvalidWebhook(array $headers, string $body, string $secret, int $now, int $expectedStatus): void
     {

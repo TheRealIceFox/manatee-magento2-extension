@@ -32,12 +32,12 @@ if [[ ! -f "${MAGENTO_ROOT}/app/etc/env.php" ]]; then
         --db-host=db \
         --db-name=magento \
         --db-user=magento \
-        --db-password=magento \
+        --db-password="${MAGENTO_DB_PASSWORD:?MAGENTO_DB_PASSWORD is required}" \
         --search-engine=opensearch \
         --opensearch-host=opensearch \
         --opensearch-port=9200 \
         --admin-user="${MAGENTO_ADMIN_USER:-admin}" \
-        --admin-password="${MAGENTO_ADMIN_PASSWORD:-Admin12345!}" \
+        --admin-password="${MAGENTO_ADMIN_PASSWORD:?MAGENTO_ADMIN_PASSWORD is required}" \
         --admin-email="${MAGENTO_ADMIN_EMAIL:-admin@example.test}" \
         --admin-firstname="${MAGENTO_ADMIN_FIRSTNAME:-Local}" \
         --admin-lastname="${MAGENTO_ADMIN_LASTNAME:-Admin}" \

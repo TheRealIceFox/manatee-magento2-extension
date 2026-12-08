@@ -20,6 +20,10 @@ bin/magento cache:flush
 ```
 
 Configure Bitcoin, Bitcoin Cash, and/or Monero under **Stores > Configuration > Sales > Payment Methods**. XMR has dedicated Stagenet/Mainnet credentials and defaults to Stagenet. Its exact piconero amount is represented by a Monero URI QR code; the module never converts XMR into Bitcoin units.
+XMR is offered only when the selected API key reports a configured and synchronized
+receive wallet on the matching network. Each payment method also has a read-only
+connection test and a cached account-usage overview. Regtest is available for
+local XMR development.
 
 The module never requests or stores wallet seed phrases or private keys. Signed timestamped webhooks update Magento orders idempotently, and invoices are created only after a confirmed payment event. A later detected or confirmed payment on a cancelled order remains visible for manual review.
 

@@ -64,4 +64,36 @@ final class PaymentResponseValidatorTest extends TestCase
 
         self::assertSame('bch', $response['asset']);
     }
+
+    public function testRejectsWrongBtcAssetScope(): void
+    {
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('asset');
+        PaymentResponseValidator::validate([
+            'id' => 'pay_1',
+            'asset' => 'bch',
+            'address' => 'tb1qexample',
+            'amount_sats' => 10000,
+        ], PaymentAsset::BTC);
+    }
+
+    public function testRejectsFractionalSatoshiAmount(): void
+    {
+        $this->expectException(RuntimeException::class);
+        PaymentResponseValidator::validate([
+            'id' => 'pay_1',
+            'address' => 'tb1qexample',
+            'amount_sats' => 1.5,
+        ], PaymentAsset::BTC);
+    }
+
+    public function testRejectsSatoshiAmountAbovePhpIntegerRange(): void
+    {
+        $this->expectException(RuntimeException::class);
+        PaymentResponseValidator::validate([
+            'id' => 'pay_1',
+            'address' => 'tb1qexample',
+            'amount_sats' => '9223372036854775808',
+        ], PaymentAsset::BTC);
+    }
 }

@@ -12,6 +12,7 @@ final class XmrEnvironment implements OptionSourceInterface
     {
         return [
             ['value' => 'stagenet', 'label' => __('Stagenet')],
+            ['value' => 'regtest', 'label' => __('Regtest (local development only)')],
             ['value' => 'mainnet', 'label' => __('Mainnet (explicit production credentials required)')],
         ];
     }

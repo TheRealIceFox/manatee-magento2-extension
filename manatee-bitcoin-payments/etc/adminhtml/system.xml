@@ -44,6 +44,10 @@
                     <label>Connection Test</label>
                     <frontend_model>Manatee\BitcoinPayments\Block\Adminhtml\System\Config\TestConnection</frontend_model>
                 </field>
+                <field id="usage_overview" translate="label" type="text" sortOrder="95" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Account Usage</label>
+                    <frontend_model>Manatee\BitcoinPayments\Block\Adminhtml\System\Config\UsageOverview</frontend_model>
+                </field>
                 <field id="confirmations_required" translate="label comment" type="text" sortOrder="100" showInDefault="1" showInWebsite="1" showInStore="1">
                     <label>Confirmations Required</label>
                     <comment>Integer from 1 through 6.</comment>
@@ -74,6 +78,9 @@
                 <field id="api_base_url" translate="label" type="text" sortOrder="50" showInDefault="1" showInWebsite="1" showInStore="1"><label>API Base URL</label></field>
                 <field id="api_key" translate="label comment" type="obscure" sortOrder="60" showInDefault="1" showInWebsite="1" showInStore="1"><label>API Key</label><comment>Network-scoped bearer key. The value is encrypted in Magento configuration storage.</comment><backend_model>Magento\Config\Model\Config\Backend\Encrypted</backend_model></field>
                 <field id="webhook_secret" translate="label comment" type="obscure" sortOrder="70" showInDefault="1" showInWebsite="1" showInStore="1"><label>Webhook Secret</label><comment>Used to validate timestamped HMAC signatures. The value is encrypted in Magento configuration storage.</comment><backend_model>Magento\Config\Model\Config\Backend\Encrypted</backend_model></field>
+                <field id="webhook_url_override" translate="label comment" type="text" sortOrder="80" showInDefault="1" showInWebsite="1" showInStore="1"><label>Webhook URL Override</label><comment>Optional public callback URL. Leave empty to use the store URL.</comment></field>
+                <field id="test_connection" translate="label" type="text" sortOrder="90" showInDefault="1" showInWebsite="1" showInStore="1"><label>Connection Test</label><frontend_model>Manatee\BitcoinPayments\Block\Adminhtml\System\Config\TestConnection</frontend_model></field>
+                <field id="usage_overview" translate="label" type="text" sortOrder="95" showInDefault="1" showInWebsite="1" showInStore="1"><label>Account Usage</label><frontend_model>Manatee\BitcoinPayments\Block\Adminhtml\System\Config\UsageOverview</frontend_model></field>
                 <field id="confirmations_required" translate="label comment" type="text" sortOrder="100" showInDefault="1" showInWebsite="1" showInStore="1"><label>Confirmations Required</label><comment>Integer from 1 through 6.</comment><validate>validate-number validate-digits-range digits-range-1-6</validate></field>
                 <field id="payment_expiry_minutes" translate="label" type="text" sortOrder="110" showInDefault="1" showInWebsite="1" showInStore="1"><label>Payment Expiry in Minutes</label><validate>validate-number validate-digits-range digits-range-5-1440</validate></field>
                 <field id="allow_local_http" translate="label" type="select" sortOrder="120" showInDefault="1" showInWebsite="1" showInStore="1"><label>Allow HTTP for Local Development</label><source_model>Magento\Config\Model\Config\Source\Yesno</source_model></field>
@@ -88,8 +95,12 @@
                 <field id="api_base_url" translate="label comment" type="text" sortOrder="50" showInDefault="1" showInWebsite="1" showInStore="1"><label>XMR API Base URL</label><comment>HTTPS endpoint serving the selected XMR network credentials.</comment></field>
                 <field id="api_key" translate="label" type="obscure" sortOrder="60" showInDefault="1" showInWebsite="1" showInStore="1"><label>XMR API Key</label><backend_model>Magento\Config\Model\Config\Backend\Encrypted</backend_model></field>
                 <field id="webhook_secret" translate="label" type="obscure" sortOrder="70" showInDefault="1" showInWebsite="1" showInStore="1"><label>XMR Webhook Secret</label><backend_model>Magento\Config\Model\Config\Backend\Encrypted</backend_model></field>
+                <field id="webhook_url_override" translate="label comment" type="text" sortOrder="80" showInDefault="1" showInWebsite="1" showInStore="1"><label>Webhook URL Override</label><comment>Optional public callback URL. Leave empty to use the store URL.</comment></field>
+                <field id="test_connection" translate="label" type="text" sortOrder="90" showInDefault="1" showInWebsite="1" showInStore="1"><label>Connection Test</label><frontend_model>Manatee\BitcoinPayments\Block\Adminhtml\System\Config\TestConnection</frontend_model></field>
+                <field id="usage_overview" translate="label" type="text" sortOrder="95" showInDefault="1" showInWebsite="1" showInStore="1"><label>Account Usage</label><frontend_model>Manatee\BitcoinPayments\Block\Adminhtml\System\Config\UsageOverview</frontend_model></field>
                 <field id="confirmations_required" translate="label comment" type="text" sortOrder="100" showInDefault="1" showInWebsite="1" showInStore="1"><label>XMR Confirmations Required</label><comment>Integer from 10 through 60.</comment><validate>validate-number validate-digits-range digits-range-10-60</validate></field>
                 <field id="payment_expiry_minutes" translate="label" type="text" sortOrder="110" showInDefault="1" showInWebsite="1" showInStore="1"><label>Payment Expiry in Minutes</label><validate>validate-number validate-digits-range digits-range-5-1440</validate></field>
+                <field id="allow_local_http" translate="label" type="select" sortOrder="120" showInDefault="1" showInWebsite="1" showInStore="1"><label>Allow HTTP for Local Development</label><source_model>Magento\Config\Model\Config\Source\Yesno</source_model></field>
                 <field id="debug" translate="label" type="select" sortOrder="130" showInDefault="1" showInWebsite="1" showInStore="1"><label>Debug Logging</label><source_model>Magento\Config\Model\Config\Source\Yesno</source_model></field>
             </group>
         </section>
